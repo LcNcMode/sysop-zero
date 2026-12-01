@@ -1,0 +1,50 @@
+ ___________________________________________________________________________
+|                                                                           |
+|                        A TRIBUTE TO GAMING HISTORY                        |
+|___________________________________________________________________________|
+
+  group ....... Xanadu
+  credits ..... MINI - idea, story, direction, timing, testing
+                Claude Code (Anthropic) - code: Three.js scenes, shaders,
+                build (directed by MINI)
+  music ....... made with Suno
+  logo ........ ChatGPT (OpenAI), from MINI's prompts
+  platform .... web browser (realtime WebGL2, about 2 min 40 s)
+  category .... demo
+  size ........ 4.8 MB, of which the music is 4.0 MB
+  license ..... CC BY-NC-SA 4.0
+  url ......... https://bolognini.nu/xanadu/games/
+
+  TO SYSOPZERO
+  ------------
+  Yo SysopZero! A fresh one from Xanadu. Runs straight in the browser,
+  nothing to unpack. Turn the sound up.
+
+  ABOUT
+  -----
+  An independent audiovisual art demo inspired by the iconic visual worlds
+  of Minecraft, Super Mario, Tetris, Pac-Man and the Amiga Boing Ball.
+  Created as a tribute to the games that shaped generations of digital
+  entertainment.
+
+  Fan-made, non-commercial project. Not affiliated with or endorsed by the
+  original rights holders.
+
+  A chequered tunnel drops you into a world of blocks, where XANADU stands
+  out of a golden mountain until a plumber with a moustache headbutts it
+  to pieces. The U hides coins. He builds a green pipe from the rubble and
+  jumps in, and down there wait glass Tetris, a 3D Pac-Man maze and
+  finally the Amiga boing ball on a sheet of mirror glass.
+
+  Parts: chequered tunnel, glide down, block world, the mountain, block
+  smash, the pipe, down the pipe, Tetris, Pac-Man, boing ball and credits.
+
+  CONTROLS
+  --------
+  Click to start. Sound on. Best in fullscreen, landscape.
+  Space pauses, the left and right arrows jump 5 seconds.
+
+  GREETINGS
+  ---------
+  Paramount -> Aros D -> Xanadu... let's start again.
+  Greetings to Venture, Gahrton and SysopZero - see you at the next party!
