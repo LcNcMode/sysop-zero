@@ -114,6 +114,11 @@ def read_sauce(raw: bytes) -> dict | None:
     }
 
 
+def sauce_field(value: str, width: int) -> str:
+    """How `value` reads back from a SAUCE field `width` bytes wide (CP437, cut, right-trimmed)."""
+    return value.encode("cp437", "replace")[:width].decode("cp437").rstrip(" ")
+
+
 def art_bytes(raw: bytes) -> bytes:
     """The art itself: everything before the DOS end-of-file mark (and so before SAUCE)."""
     cut = raw.find(b"\x1a")
@@ -156,7 +161,9 @@ def parse(raw: bytes, width: int | None = None, ice: bool | None = None) -> list
                 i += 1
                 continue
             i = m.end()
-            params = [int(p) if p.isdigit() else 0 for p in m.group(1).replace(b"?", b"").split(b";")] or [0]
+            # At most 5 digits per parameter: no art needs more, and a huge number must not
+            # cost time or raise (int() refuses very long digit strings).
+            params = [int(p[:5]) if p.isdigit() else 0 for p in m.group(1).replace(b"?", b"").split(b";")] or [0]
             cmd = m.group(2)
             first = params[0] if params and params[0] else 1
             if cmd == b"m":
@@ -171,6 +178,10 @@ def parse(raw: bytes, width: int | None = None, ice: bool | None = None) -> list
                         bold = False
                     elif p in (25,):
                         blink = False
+                    elif p == 39:
+                        fg = 7
+                    elif p == 49:
+                        bg, blink = 0, False
                     elif 30 <= p <= 37:
                         fg = p - 30
                     elif 40 <= p <= 47:

@@ -219,7 +219,11 @@ def check_prod(folder: Path) -> dict:
             ai_hits |= {h.lower() for h in AI_HINTS.findall(f.read_text(encoding="utf-8", errors="replace"))}
     obs["ai_mentions"] = sorted(ai_hits)
     if decl["category"] == "textmode" and entry.is_file():
-        obs["textmode"] = textmode.observe(entry.read_bytes())
+        try:
+            obs["textmode"] = textmode.observe(entry.read_bytes())
+        except Exception as e:  # one odd file must never stop the check of every other prod
+            err(f"textmode: `{entry_rel}` could not be read as ANSI/ASCII art ({type(e).__name__})")
+            return res
 
     # --- compare declared vs observed -------------------------------------
     if m is None:
@@ -273,13 +277,16 @@ def check_prod(folder: Path) -> dict:
 
 
 def check_textmode(decl: dict, tm: dict, drift) -> None:
-    """SAUCE (the art file's own credits) against prod.yaml, and the method heuristic."""
+    """SAUCE (the art file's own credits) against prod.yaml, and the method heuristic.
+    SAUCE fields are fixed width (title 35 bytes, author and group 20), so the declared value is
+    cut to that width before comparing: a long title saved correctly is not drift."""
     sauce = tm.get("sauce") or {}
-    if sauce.get("title") and not same_title(sauce["title"], decl["title"]):
+    fit = lambda s, n: textmode.sauce_field(s, n).casefold()
+    if sauce.get("title") and not same_title(sauce["title"], textmode.sauce_field(decl["title"], 35)):
         drift(f"title: declared “{decl['title']}”, SAUCE title is “{sauce['title']}”")
-    if sauce.get("author") and sauce["author"].casefold() not in {h.casefold() for h in decl["handles"]}:
+    if sauce.get("author") and sauce["author"].casefold() not in {fit(h, 20) for h in decl["handles"]}:
         drift(f"handles: SAUCE author `{sauce['author']}` is not among the declared handles")
-    if sauce.get("group") and sauce["group"].casefold() != decl["group"].casefold():
+    if sauce.get("group") and sauce["group"].casefold() != fit(decl["group"], 20):
         drift(f"group: declared `{decl['group']}`, SAUCE group is `{sauce['group']}`")
     share = tm.get("halfblock_share")
     if decl["provenance"].get("method") == "hand" and share is not None and share >= CONVERTER_SHARE:
