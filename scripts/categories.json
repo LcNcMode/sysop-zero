@@ -4,5 +4,6 @@
   "intro-64k": { "limit_bytes": 65536,    "measure": "entry" },
   "demo":      { "limit_bytes": 20971520, "measure": "folder" },
   "music":     { "limit_bytes": 20971520, "measure": "folder" },
-  "gfx":       { "limit_bytes": 20971520, "measure": "folder" }
+  "gfx":       { "limit_bytes": 20971520, "measure": "folder" },
+  "textmode":  { "limit_bytes": 1048576,  "measure": "folder" }
 }

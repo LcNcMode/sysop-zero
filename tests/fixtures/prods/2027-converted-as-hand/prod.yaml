@@ -1,0 +1,14 @@
+# Deliberately wrong test prod. CI asserts that prodcheck reports a finding here.
+# Everything matches (SAUCE, credits, size) except one thing: cup.ans was made by a
+# converter, but the method says hand. The half-block heuristic must flag it as drift.
+title: "Not Really Hand Drawn"
+group: Nobody
+handles: [Ghost]
+platform: dos
+category: textmode
+year: 2027
+entry: cup.ans
+license: CC-BY-NC-SA-4.0
+provenance:
+  type: human
+  method: hand            # drift: 100 % two-colour half-blocks, the converter fingerprint

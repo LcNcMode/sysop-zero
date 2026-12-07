@@ -50,6 +50,21 @@
 .tag.prov-human { border-color: var(--ok); color: var(--ok); }
 .tag.prov-ai { border-color: var(--ac); color: var(--ac); }
 .tag.prov-hybrid { border-color: var(--hi); color: var(--hi); }
+/* Method: how it was made. Neutral on purpose: no method is better than another. */
+.tag.method { border-style: dashed; color: var(--fg); }
+.made .source { margin-top: var(--gap-s); }
+
+/* Textmode preview: drawn by CI at 8x16 per cell. Keep the pixels sharp. */
+.preview { display: block; background: #000; }
+.preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 32rem;
+  object-fit: contain;
+  object-position: top;
+  image-rendering: pixelated;
+}
 
 /* Longer text the visitor opens on demand: provenance notes. */
 .card details { font-size: var(--text-s); color: var(--dim); }

@@ -33,10 +33,15 @@ import yaml
 from jsonschema import Draft202012Validator
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import textmode  # noqa: E402  (scripts/textmode.py: ANSI parsing, SAUCE, previews)
+
 SCHEMA = json.loads((ROOT / "scripts/schema/prod.schema.json").read_text())
 BUDGETS = {k: v for k, v in json.loads((ROOT / "scripts/categories.json").read_text()).items() if not k.startswith("_")}
 DEFAULT_LICENSE = "CC-BY-NC-SA-4.0"
 AI_HINTS = re.compile(r"\b(claude|chatgpt|gpt-?\d|openai|gemini|suno|udio|midjourney|stable diffusion|dall-?e|copilot|llama)\b", re.I)
+# Textmode art drawn almost only with two-colour half-blocks is the fingerprint of a converter.
+CONVERTER_SHARE = 0.9
 FOLDER_RE = re.compile(r"^(\d{4})-[a-z0-9][a-z0-9-]*$")
 
 # The gallery serves prods from the same origin as the gallery (and, on <owner>.github.io, as every
@@ -213,6 +218,8 @@ def check_prod(folder: Path) -> dict:
         if f.is_file():
             ai_hits |= {h.lower() for h in AI_HINTS.findall(f.read_text(encoding="utf-8", errors="replace"))}
     obs["ai_mentions"] = sorted(ai_hits)
+    if decl["category"] == "textmode" and entry.is_file():
+        obs["textmode"] = textmode.observe(entry.read_bytes())
 
     # --- compare declared vs observed -------------------------------------
     if m is None:
@@ -251,6 +258,9 @@ def check_prod(folder: Path) -> dict:
     if prov["type"] == "human" and ai_hits:
         drift(f"provenance: declared human, but the prod's docs mention AI tools: {', '.join(sorted(ai_hits))}")
 
+    if "textmode" in obs:
+        check_textmode(decl, obs["textmode"], drift)
+
     if not obs["has_nfo"]:
         drift("nfo.txt: missing")
     else:
@@ -260,6 +270,21 @@ def check_prod(folder: Path) -> dict:
         if decl["group"].lower() not in nfo.lower():
             drift(f"group: `{decl['group']}` is declared but not named in nfo.txt")
     return res
+
+
+def check_textmode(decl: dict, tm: dict, drift) -> None:
+    """SAUCE (the art file's own credits) against prod.yaml, and the method heuristic."""
+    sauce = tm.get("sauce") or {}
+    if sauce.get("title") and not same_title(sauce["title"], decl["title"]):
+        drift(f"title: declared “{decl['title']}”, SAUCE title is “{sauce['title']}”")
+    if sauce.get("author") and sauce["author"].casefold() not in {h.casefold() for h in decl["handles"]}:
+        drift(f"handles: SAUCE author `{sauce['author']}` is not among the declared handles")
+    if sauce.get("group") and sauce["group"].casefold() != decl["group"].casefold():
+        drift(f"group: declared `{decl['group']}`, SAUCE group is `{sauce['group']}`")
+    share = tm.get("halfblock_share")
+    if decl["provenance"].get("method") == "hand" and share is not None and share >= CONVERTER_SHARE:
+        drift(f"provenance: method declared hand, but {share:.0%} of the shaped cells are two-colour "
+              "half-blocks, the fingerprint of a converter. If it really is hand-drawn, say so in notes.")
 
 
 def same_title(a: str, b: str) -> bool:
@@ -287,8 +312,14 @@ def render_report(results: list[dict], title: str) -> str:
                     f"| category / size | {d.get('category','')} | {size} |",
                     f"| entry | {d.get('entry','index.html')} | {'found' if o.get('entry_exists') else 'missing'} |",
                     f"| license | {d.get('license','')} | files: {', '.join(o.get('license_files') or []) or 'repo default'} |",
-                    f"| provenance | {d.get('provenance',{}).get('type','')} | AI tools mentioned: {', '.join(o.get('ai_mentions') or []) or 'none'} |",
-                    ""]
+                    f"| provenance | {d.get('provenance',{}).get('type','')} | AI tools mentioned: {', '.join(o.get('ai_mentions') or []) or 'none'} |"]
+            if o.get("textmode"):
+                tm, sauce = o["textmode"], o["textmode"].get("sauce") or {}
+                share = tm.get("halfblock_share")
+                out += [f"| method | {d.get('provenance',{}).get('method','—')} | half-block share: {'n/a' if share is None else f'{share:.0%}'} |",
+                        f"| textmode | — | {tm['columns']}×{tm['rows']} cells; SAUCE: "
+                        + (", ".join(f"{k} {sauce[k]}" for k in ("title", "author", "group") if sauce.get(k)) or "none") + " |"]
+            out.append("")
         for e in r["errors"]:
             out.append(f"- ❌ **error** — {e}")
         for x in r["drift"]:
@@ -362,11 +393,19 @@ def build_site(results: list[dict], out: Path) -> None:
         dst = out / "prods" / r["slug"]
         shutil.copytree(src, dst, symlinks=True)  # check_prod refuses symlinks; never follow one
         guard_html(dst, out, r["slug"])
+        preview = None
+        if d["category"] == "textmode":
+            # Observed, not declared: always drawn from the committed art file.
+            (out / "previews").mkdir(exist_ok=True)
+            art = (src / d["entry"]).read_bytes()
+            (out / "previews" / f"{r['slug']}.png").write_bytes(textmode.render_png(textmode.parse(art)))
+            preview = f"previews/{r['slug']}.png"
         index.append({
             "slug": r["slug"], **{k: d.get(k) for k in ("title", "group", "handles", "platform", "category", "year", "released", "license", "party", "tags")},
             "provenance": d["provenance"], "entry": d.get("entry", "index.html"),
             "runnable": d["platform"] == "web",
             "download": d.get("download"), "links": d.get("links") or [],
+            "preview": preview,
             "has_nfo": r["observed"]["has_nfo"], "bytes": r["observed"]["measured_bytes"], "drift": r["drift"],
         })
     index.sort(key=lambda p: (str(p.get("released") or p["year"])), reverse=True)

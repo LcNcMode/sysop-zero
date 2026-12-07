@@ -29,6 +29,32 @@ provenance:
 
 Declared data is **human-owned**: CI and Sysop Zero never edit it.
 
+## Method
+
+`type` says **who** made a prod. `method` says **how**. They are separate on purpose: a script
+that turns a photo into ANSI is not AI, and a picture painted by hand from an AI sketch is
+still painted by hand. The scene has always told *hand-drawn* and *converted* apart; so do we.
+
+```yaml
+provenance:
+  type: human
+  method: converted
+  source: A photo of my desk, taken by me.
+  notes: Converted with my own script, 80 columns, half-blocks, no hand edits.
+```
+
+| method | means |
+|---|---|
+| `hand` | placed cell by cell (or pixel by pixel) by a person, in an editor |
+| `converted` | made by a converter from a source picture, with little or no hand editing |
+| `generated` | the output of a generative model (e.g. a model asked to write the ANSI itself) |
+| `mixed` | substantial hand work on top of converted or generated output |
+
+`method` is **required for `textmode`** and optional elsewhere (recommended for `gfx`).
+`source` is required for `converted` and `mixed`: credit what you converted, and only convert
+what you may use. No method ranks above another; a converted piece that says so is welcome.
+A compo may still ask for one method (e.g. a hand-drawn ANSI compo).
+
 ## Observed
 
 `scripts/prodcheck.py` measures each prod on every PR and push:
@@ -42,6 +68,8 @@ Declared data is **human-owned**: CI and Sysop Zero never edit it.
 | license | `license` | a `LICENSE` file when it is not the default, and that it names the license |
 | provenance | `type: human` | AI tools mentioned in `nfo.txt` or the prod's `*.md` files; `models` listed |
 | credits | `handles`, `group` | named in `nfo.txt` |
+| SAUCE (textmode) | `title`, `handles`, `group` | the art file's SAUCE record, when it has one |
+| method (textmode) | `method: hand` | share of shaped cells drawn as two-colour half-blocks (`▀ ▄`); 90 % or more is the fingerprint of a converter |
 
 ## Drift
 

@@ -26,6 +26,7 @@ block the PR. Mismatches show up as a **drift** note that you fix or explain.
 | `intro-4k` | 4 KiB | the entry file |
 | `intro-64k` | 64 KiB | the entry file |
 | `demo`, `music`, `gfx` | 20 MiB | the whole folder |
+| `textmode` | 1 MiB | the whole folder |
 
 Full guide: [docs/CONTRIBUTING.md](../docs/CONTRIBUTING.md) ·
 Provenance: [docs/PROVENANCE.md](../docs/PROVENANCE.md)

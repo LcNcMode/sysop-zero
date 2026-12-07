@@ -23,6 +23,9 @@ export const nfoUrl = (p) => prodBase(p) + "nfo.txt";
 /** @param {Prod} p @returns {string|null} */
 export const downloadUrl = (p) => (p.download ? prodBase(p) + encPath(p.download) : null);
 
+/** A CI-drawn preview image (textmode), or null. @param {Prod} p @returns {string|null} */
+export const previewUrl = (p) => (p.preview ? encPath(p.preview) : null);
+
 /** The full-window, sandboxed player page for a prod. @param {string} slug */
 export const playerUrl = (slug) => "play.html#/" + encodeURIComponent(slug);
 

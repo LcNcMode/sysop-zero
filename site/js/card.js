@@ -6,7 +6,7 @@
 // css/card.css.
 
 import { esc, humanBytes } from "./dom.js";
-import { nfoUrl, downloadUrl, sourceLink } from "./urls.js";
+import { nfoUrl, downloadUrl, previewUrl, sourceLink } from "./urls.js";
 
 /** @typedef {import("./data.js").Prod} Prod */
 /** @typedef {import("./data.js").Config} Config */
@@ -27,7 +27,15 @@ function facts(p) {
     </ul>`;
 }
 
-/** Declared provenance: the type, and the AI tools as readable text. @param {Prod} p */
+/** Textmode art, drawn by CI from the committed file (observed, never author-supplied). @param {Prod} p */
+function preview(p) {
+  const src = previewUrl(p);
+  if (!src) return "";
+  const alt = `${p.title}, ${p.category} by ${p.handles.join(", ")}`;
+  return `<a class="preview" href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy"></a>`;
+}
+
+/** Declared provenance: who (type), how (method), and the AI tools as readable text. @param {Prod} p */
 function provenance(p) {
   const prov = p.provenance || {};
   const models = prov.models || [];
@@ -37,7 +45,9 @@ function provenance(p) {
   const notes = prov.notes
     ? `<details><summary>how it was made</summary><p>${esc(prov.notes.trim())}</p></details>`
     : "";
-  return `<div class="made"><span class="tag prov-${esc(prov.type)}">${esc(prov.type)}</span>${list}</div>${notes}`;
+  const method = prov.method ? ` <span class="tag method">${esc(prov.method)}</span>` : "";
+  const source = prov.source ? `<p class="source">from: ${esc(prov.source.trim())}</p>` : "";
+  return `<div class="made"><span class="tag prov-${esc(prov.type)}">${esc(prov.type)}</span>${method}${list}${source}</div>${notes}`;
 }
 
 /** Drift found by CI, as a neutral note. @param {Prod} p */
@@ -58,7 +68,7 @@ function actions(p, cfg) {
   return `<div class="actions">
       ${p.runnable
         ? `<button type="button" class="btn-primary" data-run="${esc(p.slug)}">▶ run</button>`
-        : '<span class="dim">not runnable in browser</span>'}
+        : p.preview ? "" : '<span class="dim">not runnable in browser</span>'}
       ${p.download ? `<a class="btn" href="${esc(downloadUrl(p))}" download>download</a>` : ""}
       ${links}
       ${p.has_nfo ? `<a class="btn" href="${esc(nfoUrl(p))}" ${ext}>nfo</a>` : ""}
@@ -75,6 +85,7 @@ export function cardHtml(p, cfg) {
   return `<article class="card" id="prod-${esc(p.slug)}">
     <h2>${esc(p.title)}</h2>
     ${byline(p)}
+    ${preview(p)}
     ${facts(p)}
     ${provenance(p)}
     ${drift(p)}
