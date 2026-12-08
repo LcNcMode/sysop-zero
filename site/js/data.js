@@ -21,17 +21,19 @@
  * @property {string|null} group
  * @property {string[]} handles     scene names of the makers (handles only, never legal names)
  * @property {string} platform      "web", "dos", ...
- * @property {string} category      "demo", "intro-4k", "music", "gfx", ...
+ * @property {string} category      "demo", "intro-4k", "music", "gfx", "textmode", ...
  * @property {number} year
  * @property {string|null} released ISO date
  * @property {string} license       SPDX id
  * @property {string|null} party
  * @property {string[]|null} tags
- * @property {{type: "human"|"ai"|"hybrid", models?: string[], notes?: string}} provenance
+ * @property {{type: "human"|"ai"|"hybrid", method?: "hand"|"converted"|"generated"|"mixed",
+ *            source?: string, models?: string[], notes?: string}} provenance
  *           what the makers DECLARED. Shown as written, never corrected by the site.
  * @property {string} entry         file to open, relative to the prod folder
  * @property {boolean} runnable     true when it can run in the browser sandbox
  * @property {string|null} download file to download, relative to the prod folder
+ * @property {string|null} preview  textmode: PNG drawn by CI from the art file, relative to the site
  * @property {{label: string, url: string}[]} links
  * @property {boolean} has_nfo
  * @property {number} bytes         measured size of the prod folder

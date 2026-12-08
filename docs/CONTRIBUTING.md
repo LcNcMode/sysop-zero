@@ -72,6 +72,7 @@ Prods the browser can't run (DOS, Amiga, C64, ...) still get a useful card in th
 | `intro-4k` | 4 096 bytes | the `entry` file |
 | `intro-64k` | 65 536 bytes | the `entry` file |
 | `demo`, `music`, `gfx` | 20 MiB (repo hygiene) | the whole prod folder |
+| `textmode` | 1 MiB | the whole prod folder |
 
 Budgets live in `scripts/categories.json`. Everything in git stays in the history forever and every
 clone downloads it, so keep audio and video lean (e.g. a 128–192 kbps MP3 or a tracker module).
@@ -85,6 +86,20 @@ Human-made, AI-generated or both are all welcome; declare it in `provenance`.
 To make a track play in the gallery, ship a small `index.html` with an audio player next to
 the file (`<audio src="track.mp3" controls>`), and keep `platform: web`. The template in
 `templates/prod/` is a good start.
+
+## Textmode prods (ASCII and ANSI)
+
+ANSI and ASCII art in the classic DOS style: 80 columns, CP437, the 16 VGA colours.
+
+- Set `category: textmode`, `platform: dos`, and `entry:` to the art file: `.ans`, `.asc` or `.txt`.
+- Declare **how** it was made with `provenance.method` (see [PROVENANCE.md](PROVENANCE.md#method)):
+  `hand`, `converted`, `generated` or `mixed`. Converted from a picture? Then `source:` says
+  what, and that you may use it.
+- Save a **SAUCE** record with title, author and group (PabloDraw and Moebius do it for you).
+  CI compares it with `prod.yaml`.
+- The gallery shows a preview that CI draws from your file at build time. You don't ship one.
+- First version: ANSI and ASCII only. PETSCII, XBin and friends can come later; ask in an issue.
+- Releasing through the form? Textmode isn't in it yet: open a pull request, or ask in an issue.
 
 ## AI tools are welcome
 

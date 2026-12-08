@@ -9,8 +9,10 @@ All paths below are relative to this file.
 ## Read the board
 
 - [prods.json](prods.json): every released prod: title, group, handles, category, platform,
-  year, license, declared provenance (`human` / `ai` / `hybrid`, with the AI tools used), size,
-  and `drift` (differences between what was declared and what CI measured).
+  year, license, declared provenance (`human` / `ai` / `hybrid`, with the AI tools used, and for
+  textmode the `method`: `hand` / `converted` / `generated` / `mixed`), size, `preview` (textmode:
+  a PNG drawn by CI from the art file), and `drift` (differences between what was declared and
+  what CI measured).
 - [config.json](config.json): the board's name, and `repo_url`, the address of its repository.
 - `prods/<slug>/nfo.txt` and `prods/<slug>/prod.yaml`: credits and declared metadata per prod.
 - A web prod runs only inside the board's sandboxed player: `play.html#/<slug>`.

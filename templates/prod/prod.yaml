@@ -7,10 +7,10 @@ group: MyGroup             # your group, or your handle for a solo prod
 handles:                   # scene handles of everyone who made it. Handles only.
   - MyHandle
 platform: web              # web | amiga | dos | windows | linux | macos | c64 | atari-st | zx-spectrum | other
-category: demo             # demo | intro-4k | intro-64k | music | gfx
+category: demo             # demo | intro-4k | intro-64k | music | gfx | textmode
 year: 2027                 # must match the folder prefix: prods/2027-<slug>/
 # released: 2027-01-01     # optional: real release date, if `year` is a style year
-entry: index.html          # the file that runs (web) or is measured (intros)
+entry: index.html          # the file that runs (web), is measured (intros), or the art (textmode: .ans/.asc/.txt)
 license: CC-BY-NC-SA-4.0   # the default; anything else needs a LICENSE file in the folder
 # party: 2027-some-party   # optional: a party slug from parties/
 # download: my-prod.zip    # optional: a file in this folder the gallery offers as a download
@@ -20,6 +20,9 @@ license: CC-BY-NC-SA-4.0   # the default; anything else needs a LICENSE file in 
 
 provenance:
   type: human              # human | ai | hybrid. Be honest, it's the one rule.
+  # method: hand           # how: hand | converted | generated | mixed. Required for textmode.
+  # source: >              # required for converted and mixed: what you converted, and your right to use it
+  #   A photo of my desk, taken by me.
   # models:                # required for ai and hybrid: tool, and what it did
   #   - Tool name — code
   #   - Tool name — music generation

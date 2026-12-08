@@ -20,7 +20,7 @@
       "description": "Optional GitHub logins (without @) that own this folder. Used to generate CODEOWNERS."
     },
     "platform": { "enum": ["web", "amiga", "dos", "windows", "linux", "macos", "c64", "atari-st", "zx-spectrum", "other"] },
-    "category": { "enum": ["demo", "intro-4k", "intro-64k", "music", "gfx"] },
+    "category": { "enum": ["demo", "intro-4k", "intro-64k", "music", "gfx", "textmode"] },
     "provenance": {
       "type": "object",
       "additionalProperties": false,
@@ -28,16 +28,29 @@
       "properties": {
         "type":   { "enum": ["human", "ai", "hybrid"] },
         "models": { "type": "array", "items": { "type": "string", "minLength": 1 } },
-        "notes":  { "type": "string" }
+        "notes":  { "type": "string" },
+        "method": {
+          "enum": ["hand", "converted", "generated", "mixed"],
+          "description": "How it was made (type says who). hand: placed by a person in an editor. converted: made by a converter from a source image. generated: a generative model's output. mixed: substantial hand work on converted or generated output. Required for textmode."
+        },
+        "source": { "type": "string", "minLength": 1, "description": "What was converted or worked over: the source, who made it, and the right to use it. Required when method is converted or mixed." }
       },
-      "if": { "properties": { "type": { "enum": ["ai", "hybrid"] } } },
-      "then": { "required": ["models"], "properties": { "models": { "minItems": 1 } } }
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "enum": ["ai", "hybrid"] } } },
+          "then": { "required": ["models"], "properties": { "models": { "minItems": 1 } } }
+        },
+        {
+          "if": { "required": ["method"], "properties": { "method": { "enum": ["converted", "mixed"] } } },
+          "then": { "required": ["source"] }
+        }
+      ]
     },
     "license":  { "type": "string", "minLength": 1, "description": "SPDX identifier, e.g. CC-BY-NC-SA-4.0 (default), CC-BY-4.0, CC0-1.0." },
     "party":    { "type": "string", "minLength": 1, "description": "Party slug from parties/ or a free-text party name." },
     "year":     { "type": "integer", "minimum": 1970, "maximum": 2100 },
     "released": { "type": "string", "format": "date" },
-    "entry":    { "type": "string", "minLength": 1, "pattern": "^[^/\\\\.][^\\\\]*$", "description": "Path, relative to the prod folder, of the file that runs (web) or the binary that is measured (intros). Default: index.html." },
+    "entry":    { "type": "string", "minLength": 1, "pattern": "^[^/\\\\.][^\\\\]*$", "description": "Path, relative to the prod folder, of the file that runs (web) or the binary that is measured (intros). Default: index.html. Textmode: the art file (.ans, .asc or .txt), required." },
     "download": { "type": "string", "minLength": 1, "pattern": "^[^/\\\\.][^\\\\]*$", "description": "Optional. Path, relative to the prod folder, of a file the gallery offers as a download (e.g. a zip for a platform the browser can't run)." },
     "links":    {
       "type": "array", "maxItems": 5, "uniqueItems": true,
@@ -51,5 +64,17 @@
       "description": "Optional. External links shown on the gallery card, e.g. a browser-emulator page or an archive entry. https only."
     },
     "tags":     { "type": "array", "items": { "type": "string" } }
-  }
+  },
+  "allOf": [
+    {
+      "if": { "required": ["category"], "properties": { "category": { "const": "textmode" } } },
+      "then": {
+        "required": ["entry"],
+        "properties": {
+          "entry": { "pattern": "\\.([Aa][Nn][Ss]|[Aa][Ss][Cc]|[Tt][Xx][Tt])$" },
+          "provenance": { "required": ["method"] }
+        }
+      }
+    }
+  ]
 }
