@@ -75,7 +75,9 @@ gives the gallery its own origin and removes the shared-origin risk altogether.
 Supply chain: every action is pinned to a full commit SHA (version in a trailing comment).
 `.github/dependabot.yml` opens weekly PRs for `github-actions` and `pip` updates; review the
 upstream changelog before merging, especially for `anthropics/claude-code-action` and
-`actions/create-github-app-token`, which handle secrets.
+`actions/create-github-app-token`, which handle secrets. Patch-level bumps (and pip patch/minor
+bumps) may be merged by Claude under the Dependabot merge mandate in [`AGENTS.md`](../AGENTS.md);
+anything larger waits for the maintainer.
 
 Sysop Zero tool scope: it never executes anything. It has no shell, commits through the
 GitHub API, loads settings from the user scope only, and may not write agent-config files or
