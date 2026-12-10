@@ -1,0 +1,24 @@
+# Declared by the creator. Human-owned.
+title: "Lucia - mörkret bär ditt ljus"
+group: Xanadu
+handles:
+  - mini
+platform: web
+category: demo
+year: 2026
+entry: index.html
+license: CC-BY-NC-SA-4.0
+provenance:
+  type: hybrid
+  models:
+    - Claude (Anthropic) — code
+    - Suno — the song, sung by Suno using mini's own voice, which Suno has recorded
+    - ChatGPT (OpenAI) — the lyrics, written from mini's instructions
+    - Dreamina — pictures and their animated clips
+  notes: >
+    Concept, direction and taste by mini. The lyrics were written by ChatGPT from mini's instructions and corrected by mini. The code was written with Claude: one WebGL2 shader with candle flicker,
+    drifting fog, snow, film grain and a ghost shimmer, camera moves over the pictures and clips, and the lyrics on screen.
+    The song is Suno output; Suno has recorded mini's own voice and uses it as the singer.
+    All pictures and clips are from Dreamina and have been cropped to leave out its watermarks. The font is Inter
+    (SIL Open Font License 1.1), embedded as a subset.
+tags: [christmas, lucia, swedish, dark, ghost, webgl2]

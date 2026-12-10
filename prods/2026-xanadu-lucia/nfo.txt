@@ -1,0 +1,33 @@
+ ___________________________________________________________________________
+|                                                                           |
+|                       LUCIA - MÖRKRET BÄR DITT LJUS                       |
+|___________________________________________________________________________|
+
+  group ....... Xanadu
+  credits ..... mini    - concept, direction, taste
+                Claude  - code (WebGL2, one fragment shader)
+  lyrics ...... ChatGPT, corrected and directed by mini
+  music ....... Swedish dark folk ballad about Lucia, made with Suno
+  vocals ...... Suno, using mini's own voice (recorded by Suno)
+  pictures .... Dreamina: 23 pictures and 23 animated clips, cropped to
+                leave out its watermark
+  platform .... web browser (realtime WebGL2, about 3 minutes)
+  category .... demo
+  font ........ Inter, SIL Open Font License 1.1, embedded as a subset
+  license ..... CC BY-NC-SA 4.0
+
+  ABOUT
+  -----
+  It is the longest night of the year. A single flame on a frozen field,
+  footsteps in the snow, silhouettes behind frosted windows. Then she
+  walks out of the dark: Lucia, a ghost with a crown of candles, bringing
+  the light back. Everything is drawn in one shader; the song is the only
+  file next to the page, and the pictures are embedded.
+
+  CONTROLS
+  --------
+  Click or tap to start. Sound on. Best in fullscreen, landscape.
+
+  GREETINGS
+  ---------
+  Venture and all of XANADU. Blow out the candles before you sleep.
