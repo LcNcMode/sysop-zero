@@ -48,7 +48,8 @@ All must pass. Never commit build output or caches (`_site/`, `__pycache__/`).
 
 - **Branches and PRs only.** Never push to `main`. Branch prefix: `claude/` for Claude,
   `sysop/` for the Sysop Zero bot.
-- **Merging.** Agents don't merge, with two exceptions: the low-risk and intake merge mandates below.
+- **Merging.** Agents don't merge, with three exceptions: the low-risk, intake and Dependabot merge
+  mandates below.
   The Sysop Zero bot never merges (`.github/SYSOP.md`).
 - **Low-risk merge mandate (Claude only).** Claude, working in a session for the maintainer,
   may squash-merge **its own** PR when all of these hold on the current head:
@@ -89,6 +90,29 @@ All must pass. Never commit build output or caches (`_site/`, `__pycache__/`).
   saying what a maintainer should look at, and tells the maintainer. When it merges, it posts a
   review comment first ("Reviewed and merged under the intake merge mandate: …" with what it
   checked). Provenance and declarations are never edited to make a PR fit.
+
+  The same mandate also covers **creator PRs**: a PR from a fork, opened directly by a prod's
+  creator to fix their own released prod. Point 3 is read as for update PRs, plus: the PR author
+  is the prod's original submitter (the author of the submission issue named in the `prod.yaml`
+  header) or a listed `maintainers` login; `provenance` in `prod.yaml` is unchanged; and nothing
+  outside that one prod folder changes. Point 6 is read as: the PR author passes that check.
+  Everything else (points 1, 2, 4, 5) applies as written.
+- **Dependabot merge mandate (Claude only).** Claude, in a session for the maintainer (including
+  the scheduled intake review), may squash-merge a PR opened by `dependabot[bot]` from
+  `.github/dependabot.yml` when all of these hold on the current head:
+  1. the required checks (`check`, `selftest`) are green;
+  2. no review thread is unresolved and no Codex P1 finding is open;
+  3. the diff only changes version pins: for `pip`, a patch or minor bump in `scripts/`
+     requirements; for `github-actions`, only the pinned SHA and its version comment in
+     `.github/workflows/`, and every bump in the PR is a **patch** (same major and minor);
+  4. each new action pin is a full commit SHA that matches the upstream release tag named in its
+     comment, and the action stays in the same repository;
+  5. Claude has read the upstream release notes for each bump and found no breaking change, no new
+     permission, input or network behaviour, and no open security advisory against the new version.
+
+  Anything else (a minor or major action bump, a new action, any other file) waits for the
+  maintainer. Before merging, Claude posts a review comment ("Reviewed and merged under the
+  Dependabot merge mandate: …" with the versions and what it checked).
 - **Protected paths** change only on the maintainer's explicit request, and are called out
   separately in the PR description: `.github/workflows/`, `.github/SYSOP.md`, `LICENSE*`,
   `docs/MIGRATION.md`, `scripts/setup-repo.sh`, and agent-steering files (`AGENTS.md`,
