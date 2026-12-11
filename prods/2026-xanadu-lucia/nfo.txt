@@ -9,7 +9,7 @@
   lyrics ...... ChatGPT, corrected and directed by mini
   music ....... Swedish dark folk ballad about Lucia, made with Suno
   vocals ...... Suno, using mini's own voice (recorded by Suno)
-  pictures .... Dreamina: 23 pictures and 23 animated clips, cropped to
+  pictures .... Dreamina: 23 pictures and 22 animated clips, cropped to
                 leave out its watermark
   platform .... web browser (realtime WebGL2, about 3 minutes)
   category .... demo
