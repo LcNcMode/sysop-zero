@@ -1,0 +1,24 @@
+# Declared by the creator. Human-owned.
+title: "Xanadu-tomtar"
+group: Xanadu
+handles:
+  - mini
+maintainers:
+  - micaelbolognini
+platform: web
+category: demo
+year: 2026
+entry: index.html
+license: CC-BY-NC-SA-4.0
+provenance:
+  type: hybrid
+  models:
+    - Claude (Anthropic) — code
+    - Suno — the song, sung by Suno using mini's own voice, which Suno has recorded
+    - Dreamina — twenty-three pictures and their animated clips
+  notes: >
+    Concept, direction, taste and lyrics by mini. The code was written with Claude: one WebGL2 shader with a rotozoomer,
+    a neon tunnel, a Xanadu sun over a grid floor, falling tomtehattar and a sine scroller. The song is Suno output; Suno has recorded mini's own voice and uses it as the singer.
+    All pictures and clips are from Dreamina and have been cropped to leave out its watermarks. The font is Inter
+    (SIL Open Font License 1.1), embedded as a subset.
+tags: [christmas, swedish, humour, webgl2, rotozoom, tunnel, scroller]

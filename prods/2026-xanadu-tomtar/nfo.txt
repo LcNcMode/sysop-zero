@@ -1,0 +1,34 @@
+ ___________________________________________________________________________
+|                                                                           |
+|                 X A N A D U - T O M T A R   2 0 2 6                       |
+|___________________________________________________________________________|
+
+  group ....... Xanadu
+  credits ..... mini    - concept, direction, taste
+                Claude  - code (WebGL2, one fragment shader)
+  music ....... Swedish rap about tomtar everywhere, made with Suno
+  lyrics ...... mini
+  vocals ...... Suno, using mini's own voice (recorded by Suno)
+  pictures .... Dreamina: 23 pictures and 21 animated clips, cropped to
+                leave out its watermark
+  platform .... web browser (realtime WebGL2, about 2 minutes)
+  category .... demo
+  font ........ Inter, SIL Open Font License 1.1, embedded as a subset
+  license ..... CC BY-NC-SA 4.0
+
+  ABOUT
+  -----
+  You only went out for milk. Then the tomtar came: in the checkout queue,
+  in the bathtub, in the wardrobe, in the airfryer. Hats rain over a Xanadu
+  sun, the pictures spin in a rotozoomer, a neon tunnel carries the final
+  chorus and a scroller runs along the top. Slowly everything turns into
+  Xanadu-tomtar. Everything is drawn in one shader; the song is the only
+  file next to the page.
+
+  CONTROLS
+  --------
+  Click or tap to start. Sound on. Best in fullscreen, landscape.
+
+  GREETINGS
+  ---------
+  Venture and all of XANADU. Check your wardrobe tonight.
