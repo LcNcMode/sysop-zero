@@ -1,8 +1,13 @@
 XANADU presents
-BEYOND THE BOOTH                                      2026
+BEYOND THE BOOTH                           DIRECTOR'S CUT / 2026
 
-One night in Stockholm. Start on the floor, fly over the hands,
-turn around at the decks. The room is yours.
+Start shoulder to shoulder on the floor. Rise above the flags,
+take the decks and turn around. Those thousands of phone lights
+are looking at you.
+
+At the breakdown the roof opens. A swarm of 392 lights traces a
+diamond. Stay for the second drop and watch the crystal shatter.
+When the piano takes over, find your way back to where you stood.
 
 Direction and final cut     Venture / Xanadu
 Music                       VoxNoir / Crystalline Drop Euphoria mix II
@@ -11,14 +16,33 @@ Code, camera and assembly   ChatGPT / Codex, OpenAI
 
 Greetz Mini and everyone still making the floor move.
 
-Press PLAY. Use the video controls to pause, seek or go fullscreen.
-Contains flashing lights. Headphones and landscape recommended.
+PLAY SHOW   3:50   Real-time concert. Flashing lights.
+TRAILER     0:40   Edited offline capture with music.
+FLIGHT TEST 0:30   First drop with frame counter.
 
-42 shots, four flags, four bouncing balls and 392 drone lights.
-C++ software rasterizer, Python audio analysis, FFmpeg.
-Pre-rendered H.264 / AAC, 640 x 360, 24 fps, 3m50s.
-The player joins two local byte ranges of one continuous movie.
-No tracking. No outside assets. This is an imagined concert.
+Headphones on. Landscape recommended. Tap for controls and drag
+to look around. Choose Director, Booth, Floor or Fly. The Scene
+menu jumps straight to the action and returns to Director.
+
+  0:15  Lift       Up above the crowd
+  0:26  Booth      Take the decks
+  1:55  Greetz     Two banners in the front row
+  2:14  Drones     The roof opens
+  2:29  Crystal    A sea of lights
+  2:42  Shatter    Two seconds to impact
+  3:29  Piano      Last light
+
+This cut replaces the original movie player. WebGL 2 draws the
+show from local code and data. A separate WebGPU pass adds dust,
+embers and foil on supported devices. Mobile skips that pass.
+Auto adjusts resolution. Ultra raises the resolution cap.
+If you see Canvas 2D, try the trailer for the full lighting.
+
+5,850 dancers. Four flags. Four bouncing balls. One Venture deck.
+48 Hz cues estimated from the stereo mix drive the lights and
+crowd. The trailer uses OpenGL ES without the WebGPU overlay.
+An imagined night inspired by Slakthuskyrkan, Stockholm.
+No tracking. No outside assets.
 
 Rasterized lettering only. No font files distributed.
 Jost by The Jost Project Authors, Raleway by The Raleway Project

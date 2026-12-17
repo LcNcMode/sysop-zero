@@ -1,37 +1,38 @@
 <!DOCTYPE html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BEYOND THE BOOTH</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#030511;color:#fff;font-family:system-ui,sans-serif}
-video,main{position:fixed;inset:0;width:100%;height:100%}video{object-fit:contain;background:black}
-main{background:linear-gradient(0deg,#020211ed,#03041788 56%,#01011850),url(cover.jpg) center/cover;display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column}
-[hidden]{display:none}h1{font-size:min(7.7vw,12vh);letter-spacing:-.055em;line-height:1;margin:2.4vh 0 3vh;font-weight:900}small{font-size:clamp(10px,1.35vw,16px);letter-spacing:.3em;color:#9cf4ff;font-weight:700}
-button{color:#061829;background:#afffff;border:0;border-radius:4px;padding:1em 2em;font:700 clamp(12px,1.65vw,18px) system-ui;cursor:pointer;letter-spacing:.15em}
-button:disabled{background:#d7eaffbd}p,footer{font-size:clamp(11px,1.42vw,17px);margin:0 0 5vh}footer{position:absolute;bottom:4%;margin:0;color:#e1e6fa}
+*{box-sizing:border-box}body{margin:0;background:#030512;color:#f6fafc;font-family:Arial,Helvetica,sans-serif;overflow:hidden}canvas,main{position:fixed;inset:0;width:100%;height:100%}canvas{touch-action:none}main{display:flex;flex-direction:column;justify-content:space-between;padding:max(5vh,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-left));background:linear-gradient(180deg,#010415a6,transparent 31%,#02061124 47%,#01030ce8 96%);pointer-events:none}
+header,.row,nav{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between}small,button,select,header,output{font:600 clamp(10px,1vw,13px) ui-monospace,monospace;letter-spacing:.11em;text-transform:uppercase}header b{font:italic 1000 21px Arial;letter-spacing:-.07em}header span{color:#b6edff}h1{font:1000 clamp(42px,min(9.2vw,14vh),172px)/.86 Arial;letter-spacing:-.075em;margin:0 0 2.4vh}h1 em{font-style:normal;color:#a6f6ff}p{margin:5px 0 3vh;color:#d3d9eb;font-size:clamp(13px,1.3vw,19px)}button,select{pointer-events:auto;background:#091126b5;border:1px solid #ffffff59;border-radius:6px;color:white;padding:15px 20px;cursor:pointer}button:hover,select:hover{border-color:#baffff}button.primary{color:#001222;background:#b9f8ff}button.primary:hover{background:white}small{display:block;color:#a7bacb;font-size:10px;margin-top:2.4vh;line-height:1.55}nav{position:fixed;bottom:0;left:0;right:0;justify-content:center;flex-wrap:nowrap;background:linear-gradient(transparent,#030615ed);padding:45px 3vw max(17px,env(safe-area-inset-bottom));gap:8px;transition:opacity .28s}nav button,select{padding:10px;letter-spacing:0;font-size:12px}nav input{flex:1;min-width:40px;accent-color:#9df6ff}output{position:fixed;top:max(14px,env(safe-area-inset-top));left:3vw;background:#000a;padding:8px;color:#b9f8ff;line-height:1.6;white-space:pre}[hidden]{display:none!important}.idle{opacity:0;pointer-events:none}.idle *{pointer-events:none}
+@media(max-width:650px){header span{font-size:9px}h1{font-size:14vw}button{padding:13px 10px}.row{gap:7px}nav{flex-wrap:wrap}nav input{order:-2;flex-basis:100%}nav button,select{font-size:10px;padding:8px}main{padding-bottom:8vh}}
+@media(max-height:500px){main{padding-top:5vh;padding-bottom:5vh}h1{font-size:12vh}small{font-size:9px}button{padding:11px 15px}}
+#foil{pointer-events:none}
+main{background:linear-gradient(90deg,rgba(2,2,13,.83),transparent 71%),linear-gradient(180deg,#04051487,transparent 28%,#02030c2b 40%,#030414f5 100%),url(cover.jpg) 64% center/cover}
+header b{display:flex;align-items:center;gap:12px;letter-spacing:-.05em}
+header span{color:white;letter-spacing:.18em}
+header svg{width:37px;stroke:#abfaff;fill:none;stroke-width:1.55}
+h1{font-weight:950;letter-spacing:-.073em;text-shadow:0 6px 40px #0601128f}
+h1 em{background:linear-gradient(111deg,#fff,#96eeff 45%,#b5a2ff);background-clip:text;color:transparent}
+p{font-size:clamp(14px,1.3vw,20px);color:#e2e4ff;letter-spacing:.01em}
+section>div.kicker{margin-bottom:18px;font:600 11px monospace;letter-spacing:.19em;color:#a6f6ff}
+button,select{border-radius:4px}button.primary{background:#aeffff}
+#trailer{position:fixed;inset:0;background:#000;z-index:5}
+video{width:100%;height:100%}
+#close{position:absolute;top:max(12px,env(safe-area-inset-top));right:16px;background:#030511cc}
+#jump,#quality{max-width:100px}#jump{width:85px}
+@media(max-width:650px){header b{font-size:17px}header svg{width:28px}header span{letter-spacing:.09em}main{background:linear-gradient(#050517ab,transparent 24%,#05041655 40%,#050415 85%),url(cover.jpg) 64% top/auto 68% no-repeat,#030415;padding-bottom:max(env(safe-area-inset-bottom),5vh)}.row button{flex:auto}#full{flex-basis:100%}#quality{max-width:76px}nav{gap:4px}#clock{font-size:11px}}
+@media(max-height:500px){main{padding:4vh max(5vw,env(safe-area-inset-left))}h1{font-size:13vh}.kicker{display:none}p{margin-bottom:12px}small{margin-top:8px}header svg{width:26px}}
 </style></head>
-<body><video playsinline controls aria-label="Beyond the Booth by Xanadu" hidden></video>
-<main><small>XANADU PRESENTS</small><h1>BEYOND THE BOOTH</h1>
-<p>Direction by Venture &nbsp; / &nbsp; Music by VoxNoir</p>
-<button disabled>LOADING</button><footer>03:50 &nbsp; · &nbsp; Contains flashing lights</footer></main>
-<script>
-const v=document.querySelector('video'),screenTitle=document.querySelector('main'),btn=document.querySelector('button');
-async function loadFilm(){
- btn.disabled=true;btn.textContent='LOADING';
- try{
- const parts=await Promise.all(['live.part0','live.part1'].map(async path=>{
- const response=await fetch(path,{credentials:'omit'});
- if(!response.ok)throw Error('Missing local movie part');
- return response.arrayBuffer();
- }));
- const film=new Blob(parts,{type:'video/mp4'});
- if(film.size!==20732017)throw Error('Incomplete file');
- v.src=URL.createObjectURL(film);
- btn.textContent='▶ PLAY';
- btn.onclick=async()=>{screenTitle.hidden=true;v.hidden=false;try{await v.play()}catch{v.controls=true}};
- }catch{btn.textContent='RETRY';btn.onclick=loadFilm}
- btn.disabled=false;
-}
-v.onended=()=>{v.hidden=true;screenTitle.hidden=false;btn.textContent='▶ REPLAY'};
-loadFilm();
-</script></body></html>
+<body><canvas id="view"></canvas><canvas id="foil"></canvas>
+<main id="intro"><header><b><svg viewBox="0 0 42 32" aria-hidden="true"><path d="M2 10L10 2H32L40 10L21 30ZM2 10H40M10 2L14 10L21 30L28 10L32 2M14 10L21 2L28 10"/></svg>XANADU</b><span>DIRECTOR’S CUT &nbsp; / &nbsp; 02</span></header>
+<section><div class="kicker">STOCKHOLM &nbsp; / &nbsp; REALTIME CONCERT</div><h1>BEYOND<br>THE <em>BOOTH</em></h1><p>Venture &nbsp; × &nbsp; VoxNoir &nbsp; · &nbsp; Crystalline Drop</p>
+<div class="row"><button id="full" class="primary">▶ Play show · 3:50</button><button id="test">Flight test · 30s</button><button id="watch">Trailer · 40s</button></div>
+<small><span id="engine"></span> &nbsp; · &nbsp; Flashing lights &nbsp; · &nbsp; Headphones recommended</small></section></main>
+<div id="trailer" hidden><video id="movie" controls playsinline preload="none" src="preview.mp4"></video><button id="close">Close ✕</button></div>
+<nav id="bar" hidden><button id="pause">Pause</button><span id="clock">0:00</span><input aria-label="Timeline" id="seek" type="range" min="0" max="229.92" step=".01" value="0">
+<select id="jump" aria-label="Chapter"><option value="">Scene</option><option value="0">Floor</option><option value="15.2">Lift</option><option value="26.4">Booth</option><option value="115.2">Greetz</option><option value="134.81">Drones</option><option value="149.73">Crystal</option><option value="162.3">Shatter</option><option value="209.27">Piano</option></select>
+<select id="angle" aria-label="Camera"><option>Director</option><option>Booth</option><option>Floor</option><option>Fly</option></select>
+<select id="quality" aria-label="Quality"><option>Auto</option><option>Mobile</option><option>Ultra</option></select>
+<button id="stats">FPS</button><button id="wide" aria-label="Fullscreen">⛶</button><button id="exit">Exit</button></nav>
+<output hidden id="meter"></output><audio id="track" preload="auto" src="music.mp3"></audio>
+<script src="cues.js"></script><script src="instruments.js"></script><script src="director.js"></script><script src="people.js"></script><script src="particles.js"></script><script src="world.js"></script><script src="render.js"></script><script src="play.js"></script></body></html>

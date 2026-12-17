@@ -9,13 +9,16 @@ license: CC-BY-NC-SA-4.0
 provenance:
   type: hybrid
   models:
-    - OpenAI ChatGPT / Codex — C++ rendering, choreography, audio analysis, editing and web player
+    - OpenAI ChatGPT / Codex — scene code, choreography, shaders, music analysis, editing and player
     - Suno — music generation for VoxNoir
   notes: >
-    Venture directed the flight, crowd, lighting and scene tributes through multiple iterations,
-    supplied the reference photograph and music, selected the title and approved the release.
-    VoxNoir supplied the Suno track Crystalline Drop Euphoria mix II.
-    ChatGPT wrote the rendering and analysis code and produced the final edit.
-    All frames were rendered offline in software. The browser plays the full film.
-    No third-party footage, generated video clips or original photograph are embedded.
-tags: [xanadu, concert, lasers, software-rendering, suno, stockholm]
+    Director's Cut. Fly from the floor to the decks in a Stockholm-inspired
+    concert, then watch a crystal break into lasers above 5,850 dancers.
+    Venture directed the piece, supplied the reference photo and music,
+    chose the title and guided the revisions. VoxNoir supplied the Suno
+    track Crystalline Drop Euphoria mix II. ChatGPT / Codex adapted the
+    original C++ camera cues into a real-time WebGL 2 show with optional
+    WebGPU particles and a simplified Canvas 2D fallback. The 40-second
+    trailer was rendered offline from the scene using OpenGL ES.
+    Contains flashing lights.
+tags: [xanadu, directors-cut, realtime, webgl2, webgpu, concert, lasers, drones, suno, stockholm]
