@@ -1,0 +1,21 @@
+title: "BEYOND THE BOOTH"
+group: Xanadu
+handles: [Venture, VoxNoir]
+platform: web
+category: demo
+year: 2026
+entry: index.html
+license: CC-BY-NC-SA-4.0
+provenance:
+  type: hybrid
+  models:
+    - OpenAI ChatGPT / Codex — C++ rendering, choreography, audio analysis, editing and web player
+    - Suno — music generation for VoxNoir
+  notes: >
+    Venture directed the flight, crowd, lighting and scene tributes through multiple iterations,
+    supplied the reference photograph and music, selected the title and approved the release.
+    VoxNoir supplied the Suno track Crystalline Drop Euphoria mix II.
+    ChatGPT wrote the rendering and analysis code and produced the final edit.
+    All frames were rendered offline in software. The browser plays the full film.
+    No third-party footage, generated video clips or original photograph are embedded.
+tags: [xanadu, concert, lasers, software-rendering, suno, stockholm]

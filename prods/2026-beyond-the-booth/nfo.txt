@@ -1,0 +1,28 @@
+XANADU presents
+BEYOND THE BOOTH                                      2026
+
+One night in Stockholm. Start on the floor, fly over the hands,
+turn around at the decks. The room is yours.
+
+Direction and final cut     Venture / Xanadu
+Music                       VoxNoir / Crystalline Drop Euphoria mix II
+                            Generated with Suno
+Code, camera and assembly   ChatGPT / Codex, OpenAI
+
+Greetz Mini and everyone still making the floor move.
+
+Press PLAY. Use the video controls to pause, seek or go fullscreen.
+Contains flashing lights. Headphones and landscape recommended.
+
+42 shots, four flags, four bouncing balls and 392 drone lights.
+C++ software rasterizer, Python audio analysis, FFmpeg.
+Pre-rendered H.264 / AAC, 640 x 360, 24 fps, 3m50s.
+The player joins two local byte ranges of one continuous movie.
+No tracking. No outside assets. This is an imagined concert.
+
+Rasterized lettering only. No font files distributed.
+Jost by The Jost Project Authors, Raleway by The Raleway Project
+Authors, Caveat by The Caveat Project Authors and Oswald by
+The Oswald Project Authors. Fonts under SIL OFL 1.1.
+
+SPDX-License-Identifier: CC-BY-NC-SA-4.0

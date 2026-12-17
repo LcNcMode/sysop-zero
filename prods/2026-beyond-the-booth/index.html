@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BEYOND THE BOOTH</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#030511;color:#fff;font-family:system-ui,sans-serif}
+video,main{position:fixed;inset:0;width:100%;height:100%}video{object-fit:contain;background:black}
+main{background:linear-gradient(0deg,#020211ed,#03041788 56%,#01011850),url(cover.jpg) center/cover;display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column}
+[hidden]{display:none}h1{font-size:min(7.7vw,12vh);letter-spacing:-.055em;line-height:1;margin:2.4vh 0 3vh;font-weight:900}small{font-size:clamp(10px,1.35vw,16px);letter-spacing:.3em;color:#9cf4ff;font-weight:700}
+button{color:#061829;background:#afffff;border:0;border-radius:4px;padding:1em 2em;font:700 clamp(12px,1.65vw,18px) system-ui;cursor:pointer;letter-spacing:.15em}
+button:disabled{background:#d7eaffbd}p,footer{font-size:clamp(11px,1.42vw,17px);margin:0 0 5vh}footer{position:absolute;bottom:4%;margin:0;color:#e1e6fa}
+</style></head>
+<body><video playsinline controls aria-label="Beyond the Booth by Xanadu" hidden></video>
+<main><small>XANADU PRESENTS</small><h1>BEYOND THE BOOTH</h1>
+<p>Direction by Venture &nbsp; / &nbsp; Music by VoxNoir</p>
+<button disabled>LOADING</button><footer>03:50 &nbsp; · &nbsp; Contains flashing lights</footer></main>
+<script>
+const v=document.querySelector('video'),screenTitle=document.querySelector('main'),btn=document.querySelector('button');
+async function loadFilm(){
+ btn.disabled=true;btn.textContent='LOADING';
+ try{
+ const parts=await Promise.all(['live.part0','live.part1'].map(async path=>{
+ const response=await fetch(path,{credentials:'omit'});
+ if(!response.ok)throw Error('Missing local movie part');
+ return response.arrayBuffer();
+ }));
+ const film=new Blob(parts,{type:'video/mp4'});
+ if(film.size!==20732017)throw Error('Incomplete file');
+ v.src=URL.createObjectURL(film);
+ btn.textContent='▶ PLAY';
+ btn.onclick=async()=>{screenTitle.hidden=true;v.hidden=false;try{await v.play()}catch{v.controls=true}};
+ }catch{btn.textContent='RETRY';btn.onclick=loadFilm}
+ btn.disabled=false;
+}
+v.onended=()=>{v.hidden=true;screenTitle.hidden=false;btn.textContent='▶ REPLAY'};
+loadFilm();
+</script></body></html>
