@@ -63,7 +63,7 @@ function direct(t,eye,yaw,pitch,roll,lens,hit){
  return aim([.19*sin(t*1.1)-1.4*a,1.64+1.23*u+.13*a*sin(t*1.57),31-5.8*a],[.18*sin(t*.71),4.75+2.7*a,-1.7],.019*cos(t*1.37)-.056*a,.66-.078*a)}
  if(t>=149.73&&t<168.35){
  let u=sm((t-149.73)/14.88),v=max(0,t-164.61),a=1.35*sin(PI*u),z=34-19*u+6*sm(v/3.74);
- return aim([12*sin(a)-4*sm(v/3),4.2+6*sin(PI*u)+1.4*u-2*sm(v/3),z],[0,9.3-4*sm(v/3),1.2],.11*sin(u*T)-.19*sin(v*1.5)*exp(-v),.64+.038*u-.25*(1-exp(-v*5)))}
+ return aim([12*sin(a)-.45*sm(v/3),4.2+6*sin(PI*u)+1.4*u-2*sm(v/3),z],[0,9.3-4*sm(v/3),1.2],.11*sin(u*T)-.19*sin(v*1.5)*exp(-v),.64+.038*u-.25*(1-exp(-v*5)))}
  if(t>=209.27){
  let u=sm((t-209.27)/11.9),v=sm((t-209.87)/5.8),z=-1.05+32.05*u,y=3.2+3.1*sin(PI*u)-1.56*u;
  return [[-2.25*sin(u*T),y,z],PI*(1-v),-.27+.37*sm((t-212)/9),.019*u+.087*sin(u*T),.47+.19*u]}
@@ -444,7 +444,10 @@ function world(t,mode=0,pan=0,tilt=0,menu=false,gpu=true){
  let hit=instruments(t);
  if(!mode&&!menu)[eye,yaw,pitch,roll,lens]=direct(t,eye,yaw,pitch,roll,lens,hit);
  if(!menu){
- if(t>=149.73&&t<168.35){drones=false;A=ice;B=lilac;power=.3+.45*hit.lead+1.8*exp(-abs(t-164.61)*5)}
+ if(t>=149.73&&t<168.35){drones=false;let join=sm((t-167.45)/.9);
+ A=mix(ice,A,join);B=mix(lilac,B,join);
+ power=t<164.61?.3+.45*hit.lead+1.8*exp(-abs(t-164.61)*5):max(power,1.32)}
+ if(t>=168.35&&t<169.35)power+=max(0,1.32-power)*(1-sm(t-168.35));
  if(t>=209.27){A=ice;B=amber;power*=1-sm((t-209.27)/12);fade=1-sm((t-227.7)/2)}
  power*=.97+.16*hit.kick+.09*hit.snare;
  }
@@ -474,7 +477,7 @@ function world(t,mode=0,pan=0,tilt=0,menu=false,gpu=true){
  if(t>221.45)return finale(o),o;
  deck(o);festival(o);vault(o);
  if(t>=209.27){finale(o);return o}
- if(t>=149.73&&t<168.35){fracture(o);return o}
+ if(t>=149.73&&t<168.35){fracture(o);if(t<164.61)return o}
  if(drones)swarm(o);else rig(o);
  return o
 }
@@ -565,7 +568,7 @@ function rig({A,B,beat,t,low,power,drop,pulse,mid,high,burst,air,F,gpu}){
  let dir=[sin(a)*cos(e),sin(e),cos(a)*cos(e)],h=.49+.46*cos(k*132+j*67+t*3);
  ray(p,dir,1.26+.5*sin(k*31+j),row?A:B,(.41*h+.052)*power);
  if(gpu)ray(p,dir,.25,mix(A,white,.55),.53*h*power)}
- glow(p,2.05,mix(A,white,.61),power*2)}
+ glow(p,2.05,mix(A,white,.61),power*(t>=164.61&&t<168.35?.65+1.35*sm((t-167.4)/.95):2))}
  for(let j=-9;j<=9;j++){
  let p=[j*1.87,5.5+.9*cos(j*.52),47],c=j%3?A:B;
  for(let k=-2;k<=2;k++)ray(p,[sin(.31*sin(t*1.7+j*.39)+k*.14),.06+.155*cos(t*2+j*.45+k*.49),-1],.78,c,(.29+.21*pulse)*power);
