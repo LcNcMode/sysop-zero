@@ -9,7 +9,7 @@ license: CC-BY-NC-SA-4.0
 provenance:
   type: hybrid
   models:
-    - OpenAI ChatGPT / Codex — scene code, choreography, shaders, music analysis, editing and player
+    - OpenAI ChatGPT / Codex (GPT-6 family, Astra) — scene code, choreography, shaders, music analysis, editing and player
     - Suno — music generation for VoxNoir
   notes: >
     Director's Cut. Fly from the floor to the decks in a Stockholm-inspired
@@ -20,5 +20,5 @@ provenance:
     original C++ camera cues into a real-time WebGL 2 show with optional
     WebGPU particles and a simplified Canvas 2D fallback. The 40-second
     trailer was rendered offline from the scene using OpenGL ES.
-    Contains flashing lights.
+    Contains flashing lights. Calm reduces their intensity.
 tags: [xanadu, directors-cut, realtime, webgl2, webgpu, concert, lasers, drones, suno, stockholm]
