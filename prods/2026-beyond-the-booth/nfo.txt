@@ -12,13 +12,19 @@ When the piano takes over, find your way back to where you stood.
 Direction and final cut     Venture / Xanadu
 Music                       VoxNoir / Crystalline Drop Euphoria mix II
                             Generated with Suno
-Code, camera and assembly   ChatGPT / Codex, OpenAI
+Code, camera and assembly   Astra / ChatGPT Codex, OpenAI GPT-6
 
 Greetz Mini and everyone still making the floor move.
 
 PLAY SHOW   3:50   Real-time concert. Flashing lights.
 TRAILER     0:40   Edited offline capture with music.
 FLIGHT TEST 0:30   First drop with frame counter.
+
+CALM        Press M or tap Calm in the menu, show or trailer.
+            The entry page also accepts ?calm when loaded directly.
+            Show and trailer brightness drops to 15 percent.
+            The piano credits gently return to full brightness.
+            Flashing lights remain. Skip if sensitive.
 
 Headphones on. Landscape recommended. Tap for controls and drag
 to look around. Choose Director, Booth, Floor or Fly. The Scene
@@ -40,7 +46,7 @@ If you see Canvas 2D, try the trailer for the full lighting.
 
 5,850 dancers. Four flags. Four bouncing balls. One Venture deck.
 48 Hz cues estimated from the stereo mix drive the lights and
-crowd. The trailer uses OpenGL ES without the WebGPU overlay.
+crowd. The earlier trailer uses OpenGL ES without the WebGPU overlay.
 An imagined night inspired by Slakthuskyrkan, Stockholm.
 No tracking. No outside assets.
 
