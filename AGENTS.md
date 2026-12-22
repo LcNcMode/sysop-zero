@@ -47,7 +47,8 @@ All must pass. Never commit build output or caches (`_site/`, `__pycache__/`).
 ## Rules
 
 - **Branches and PRs only.** Never push to `main`. Branch prefix: `claude/` for Claude,
-  `sysop/` for the Sysop Zero bot.
+  `codex/` for Codex, `sysop/` for the Sysop Zero bot. Codex follows every rule here; the merge
+  mandates below stay Claude-only.
 - **Merging.** Agents don't merge, with three exceptions: the low-risk, intake and Dependabot merge
   mandates below.
   The Sysop Zero bot never merges (`.github/SYSOP.md`).
