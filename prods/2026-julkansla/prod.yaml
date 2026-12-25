@@ -1,0 +1,25 @@
+# Declared by the creator. Human-owned.
+title: "Julkänsla"
+group: Xanadu
+handles:
+  - mini
+platform: web
+category: demo
+year: 2026
+entry: index.html
+license: CC-BY-NC-SA-4.0
+provenance:
+  type: hybrid
+  models:
+    - Claude (Anthropic) — code
+    - Suno — the song, sung by Suno using mini's own voice, which Suno has recorded
+    - ChatGPT (OpenAI) — help with mini's lyrics
+    - ChatGPT — six pictures
+    - Dreamina — eighteen pictures and the animated clips
+  notes: >
+    Concept, direction and taste by mini. The lyrics were written by mini, who drafted and polished them; ChatGPT helped. The code was written with Claude: a WebGL2 shader where every lyric line has its own picture effect and set piece.
+    The song is Suno output; Suno has recorded mini's own voice and uses it as the singer.
+    The Dreamina pictures were made with mini's ChatGPT pictures as references and have been cropped to leave out its watermarks. The font is Inter
+    (SIL Open Font License 1.1), embedded as a subset.
+tags: [christmas, swedish, webgl2, rotozoom, tunnel, scroller]
+maintainers: [micaelbolognini]

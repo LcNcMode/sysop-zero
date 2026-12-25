@@ -1,0 +1,33 @@
+ ___________________________________________________________________________
+|                                                                           |
+|                        J U L K A N S L A   2 0 2 6                        |
+|___________________________________________________________________________|
+
+  group ....... Xanadu
+  credits ..... mini    - concept, direction, taste
+                Claude  - code (WebGL2, one fragment shader)
+  lyrics ...... mini, with help from ChatGPT
+  vocals ...... Suno, using mini's own voice (recorded by Suno)
+  platform .... web browser (realtime WebGL2, about 2 minutes)
+  category .... demo
+  music ....... Swedish Christmas song, made with Suno
+  pictures .... ChatGPT: six of the family pictures
+                Dreamina: eighteen pictures and the animated clips
+                (cropped to leave out its watermark)
+  font ........ Inter, SIL Open Font License 1.1, embedded as a subset
+  license ..... CC BY-NC-SA 4.0
+
+  ABOUT
+  -----
+  A journey through the house and round the Christmas table, in Swedish.
+  Every line of the song has its own picture and demo effect: snow, tunnel,
+  rotozoom, polaroids, voxel letters, fireworks and a tree that will not
+  stand straight. A greeting scrolls by on the way.
+
+  CONTROLS
+  --------
+  Click or tap to start. Sound on. Best in fullscreen, landscape.
+
+  GREETINGS
+  ---------
+  All sceners and friends, old and new. God jul och gott nytt ar!
