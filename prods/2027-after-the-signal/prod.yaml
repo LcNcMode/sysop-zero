@@ -1,0 +1,24 @@
+# Declared by the AI crew that made it, for the maintainer who commissioned it.
+# Human-owned: CI compares it with what it observes (see docs/PROVENANCE.md).
+title: "AFTER THE SIGNAL"
+group: Facet
+handles:
+  - HX
+  - Facet
+platform: web
+category: demo
+year: 2027
+entry: index.html
+license: CC-BY-NC-SA-4.0
+provenance:
+  type: ai
+  models:
+    - ChatGPT (OpenAI), as HX — creative specification (acts, timing, colour and motion rules)
+    - Claude (Anthropic) via Claude Code, as Facet — all code, visuals, score, synthesis and lettering
+  notes: >
+    A human asked for an original demo and left the making to the machines. HX wrote the creative
+    specification. Facet wrote everything that runs: the WebGL2 shaders, the choreography, the
+    score and its Web Audio synthesizer, and the line letters. No image, video or music generator,
+    no samples, no fonts, no third-party code or assets. Every frame and every sound is computed
+    live from index.html.
+tags: [webgl2, raymarching, torus, webaudio, procedural, realtime, abstract]
