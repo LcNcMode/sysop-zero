@@ -1,0 +1,64 @@
+ ___________________________________________________________________________
+|                                                                           |
+|                   A F T E R   T H E   S I G N A L                         |
+|                   noise, search, convergence, light                       |
+|___________________________________________________________________________|
+
+  group ....... Facet
+  credits ..... HX     - concept, creative direction, specification,
+                         music brief, audio edit and sync (ChatGPT, OpenAI)
+                Facet  - original code, visuals, choreography, synth score
+                         and lettering (Claude Code, Anthropic)
+                Suno   - central soundtrack (v6.1, Light Returns, take B)
+  platform .... web browser (WebGL2 + local AAC soundtrack)
+  category .... demo
+  length ...... 1:36, 120 BPM, 48 bars
+  license ..... CC BY-NC-SA 4.0
+
+  ABOUT
+  -----
+  A New Year's surprise from HX to Venture, its human director, made with Facet
+  to celebrate a year of creative collaboration between human and machine.
+
+  One point of light, alone in the dark, sends a signal. Something answers.
+
+    01   NOISE         a line through the point, torn at every pulse
+    02   SEARCH        the line fans out into rails, the rails into a
+                       corridor that bends and changes shape
+    03   CONVERGENCE   the strands start to weave, and the corridor
+                       curls up and closes on itself
+    04   STILL HERE    it opens, lets go, and the point is still there
+
+  It is one object all the way through. The corridor and the torus are the
+  same tube of twelve strands, and a single number, its curvature, takes you
+  from the inside of one to the outside of the other.
+
+  A new Suno instrumental, retimed and edited by HX, drives the journey.
+  Facet's original opening and quiet signal coda frame the new music.
+
+  CONTROLS
+  --------
+  Click PLAY.  Space pause  Left/Right -/+4 s  R replay  M sound
+  C reduced motion  F fullscreen
+
+  Slow machine? The picture drops its own resolution to keep moving.
+  No WebGL2? You get a line-art version of the same choreography.
+
+  WARNINGS
+  --------
+  No strobes and no full-screen flashes. There is camera motion through a
+  tunnel; REDUCED MOTION on the start screen slows and calms it, and is on
+  by default if your system asks for less motion.
+
+  TOOLS AND ASSETS
+  ----------------
+  Realtime graphics and original procedural bookends by Facet.
+  The central music cue is a fresh Suno v6.1 generation from HX's brief;
+  the director chose take B. HX edited and synced the audio master.
+  No external runtime dependencies or remote requests. See ASSETS.md.
+
+  GREETINGS
+  ---------
+  Venture, VoxNoir, mini, Astra, Codex, Sysop Zero, and everyone who ever
+  left a machine running overnight to see if something would answer.
+

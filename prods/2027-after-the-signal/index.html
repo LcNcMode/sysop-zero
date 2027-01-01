@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AFTER THE SIGNAL</title>
+<!-- New Year edition. HX (ChatGPT): creative specification and soundtrack edit. Facet (Claude Code): visuals, original score bookends and implementation. Suno v6.1: central cue. See ASSETS.md. -->
+<style>
+  :root { --ink:#070a12; --ice:#a9dcea; --copper:#e8a066; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #04060b; overflow: hidden; color: var(--ice);
+    font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  #stage { position: absolute; background: var(--ink); overflow: hidden; }
+  #stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #stage.playing.idle { cursor: none; }
+  #front, #end { position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: flex-end; gap: 14px; padding: 0 16px 7%; text-align: center; }
+  #end { padding-bottom: 5%; }
+  [hidden] { display: none !important; }
+  button { font: inherit; letter-spacing: .14em; color: var(--ice); background: rgba(7,10,18,.55);
+    border: 1px solid rgba(169,220,234,.35); padding: 9px 16px; min-height: 44px; cursor: pointer; }
+  button:hover { border-color: var(--copper); color: var(--copper); }
+  button:focus-visible { outline: 2px solid var(--copper); outline-offset: 3px; }
+  button.go { color: var(--copper); border-color: var(--copper); padding: 11px 34px; font-size: 15px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+  #hud { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px; transition: opacity .5s; }
+  #hud button { padding: 6px 11px; font-size: 11px; }
+  .idle #hud { opacity: 0; pointer-events: none; }
+  .idle #hud:has(:focus-visible) { opacity: 1; pointer-events: auto; }
+  @media(max-height:500px){#front{gap:5px;padding-bottom:2%} #front button{font-size:10px;padding:4px 10px;min-height:34px}}
+  #msg { position: absolute; left: 12px; top: 10px; margin: 0; font-size: 11px; opacity: .7; }
+</style>
+</head>
+<body>
+<main id="stage" aria-label="AFTER THE SIGNAL, a 96 second realtime demo">
+  <canvas id="gl"></canvas>
+  <canvas id="flat" hidden></canvas>
+  <div id="front">
+    <button class="go" id="play">PLAY</button>
+    <div class="row">
+      <button id="snd0" aria-pressed="true">SOUND ON</button>
+      <button id="calm" aria-pressed="false">REDUCED MOTION OFF</button>
+    </div>
+  </div>
+  <div id="end" hidden><button class="go" id="again">REPLAY</button></div>
+  <div id="hud" hidden>
+    <button id="snd1" aria-pressed="true">SOUND ON</button>
+    <button id="pause">PAUSE</button>
+    <button id="restart">REPLAY</button>
+  </div>
+  <p id="msg" role="status"></p>
+</main>
+
+<script id="fs-scene" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+// One object for the whole demo: a tube of strands, bent by a single curvature K.
+// K = 0 is a corridor seen from the inside, K = 1/R closes it into a woven torus.
+uniform vec2 uRes, uPs;
+uniform float uT, uFoc, uShift, uK, uTw, uRa, uRb, uR, uWv, uTh, uStr, uHard, uPoly, uNm;
+uniform float uRib, uTrav, uRev, uLr, uLw, uLrot, uDis, uPt, uBg, uBeat, uPk, uPkT, uLine, uFan, uJit;
+uniform float uDust, uDz, uHor, uCalm;
+uniform vec2 uN;
+uniform vec3 uCam, uP;
+uniform mat3 uM;
+out vec4 o;
+
+const float PI = 3.14159265, TAU = 6.2831853, N = 12., C = TAU / 12., LC = TAU / 24.;
+const vec3 INK = vec3(.012,.019,.042), ICE = vec3(.36,.78,.95), COP = vec3(1.,.50,.20), VIO = vec3(.36,.32,.62);
+
+float h1(float n){ return fract(sin(n * 91.3458) * 47453.5453); }
+vec2 h2(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1,311.7)), dot(p, vec2(269.5,183.3)))) * 43758.5453); }
+float poly(float a, float n){ float c = TAU / n; return cos(mod(a + c*.5, c) - c*.5); }
+
+// world -> tube space: (arc length, lateral, height)
+vec3 bend(vec3 p){
+  if (abs(uK) < .004) return vec3(p.z * (1. + uK*p.x), p.x - .5*uK*p.z*p.z, p.y);
+  float A = 1./abs(uK), g = sign(uK), kx = A - g*p.x, l = length(vec2(kx, p.z));
+  return vec3(atan(p.z, kx) * A, g * (A - l), p.y);
+}
+
+float gId, gS, gFam;   // what the last map() call was closest to
+float loopMask(float a, float j){
+  float n = .5 + .25*sin(a*3. + j*2.4) + .25*sin(a*7. - j*1.7 + 1.);
+  return smoothstep(uDis - .12, uDis + .12, n);
+}
+float strand(vec2 v, float th){ return mix(length(v), (abs(v.x) + abs(v.y)) * .7071, uHard) - th; }
+
+float map(vec3 p){
+  vec3 q = bend(p);
+  float s = q.x, an = atan(q.z, q.y), rad = length(q.yz), d = 1e3;
+  gS = s;
+  if (uStr > .001) {
+    float pr = rad * mix(1., mix(poly(an, uN.x), poly(an, uN.y), uNm), uPoly);
+    float cp = 1. / sqrt(1. + pow(uTw * rad / max(.2, 1. - uK*q.y), 2.));
+    float w = uWv * cos(PI * (2.*uTw*s + uRa - uRb) / C);
+    float th = uTh * smoothstep(uRev, uRev + 3., s);
+    float u = an + uTw*s + uRa, i = floor(u/C + .5);
+    float a = strand(vec2((u - C*i) * rad * cp, pr - uR - w), th);
+    float v = an - uTw*s + uRb, k = floor(v/C + .5);
+    float b = strand(vec2((v - C*k) * rad * cp, pr - uR + w), th);
+    d = a; gId = mod(i, N); gFam = 0.;
+    if (b < a) { d = b; gId = mod(k, N) + 20.; gFam = 1.; }
+    if (uRib > .001) {
+      float z = s + uTrav, n = floor(z/3. + .5), dz = abs(z - n*3.);
+      vec2 e = vec2(abs(pr - uR - .16) - .055, dz - .05);
+      float r = length(max(e, 0.)) + min(max(e.x, e.y), 0.);
+      float turn = (mod(n, 2.)*2. - 1.) * uTrav * .12;
+      r = max(r, (cos(an*3. + h1(n)*6. + turn) - mix(-1.2, .55, uRib)) * .22);
+      r = max(r, uRev + 1.5 - s);
+      if (r < d) { d = r; gId = n; gFam = 2.; }
+    }
+  }
+  if (uLw > .001) {
+    float A = 1./uK, a = s*uK + uLrot, j = floor(a/LC + .5);
+    float x = (a - LC*j) * max(.02, A - q.y);
+    float inner = uLr * .58, big = abs(rad - uLr), sm = abs(rad - inner);
+    float l = length(vec2(x, min(big, sm))) - .011*uLw;
+    if (l < d) { d = l; gId = mod(j, 24.) + (sm < big ? 40. : 0.); gFam = 3.; gS = an; }
+  }
+  return d;
+}
+
+vec3 tint(){
+  if (gFam > 2.5) return mix(ICE, COP, gId >= 40. ? .85 : .16 + .16*sin(gS));
+  if (gFam > 1.5) return VIO;
+  return mix(mix(ICE, COP, .1 + .75*(1. - uHard)), ICE, gFam);
+}
+float packet(){   // signals travelling along the strands
+  float f = fract(gS*uPk + h1(gId)*mix(1., 0., step(.99, 1. - uHard)) + gId*.3333 - uPkT);
+  return smoothstep(.72, .97, f) * smoothstep(1., .985, f);
+}
+
+float dust(vec2 uv){
+  float sum = 0.;
+  for (int i = 0; i < 5; i++) {
+    float z = fract(float(i)/5. + uDz), sc = mix(13., 1.6, z);
+    vec2 g = (uv - uPs)*sc + float(i)*17.3 + floor(float(i)/5. + uDz)*5.1, c = floor(g);
+    vec2 r = h2(c), f = fract(g) - .5 - (r - .5)*.7 - .1*sin(uT*.25*uJit + r.yx*TAU);
+    float px = sc * 1.5 / uRes.y;
+    float sz = .004 + .010*r.x*z, big = px*1.5 + sz, m = smoothstep(big, 0., length(f)) * step(.45, r.x);
+    m *= min(1., pow((sz + sc*.0021) / big, 2.));   // same light, whatever the resolution
+    sum += m * smoothstep(0., .25, z) * smoothstep(1., .75, z) * (.35 + .65*r.y);
+  }
+  return sum;
+}
+
+void main(){
+  vec2 uv = (gl_FragCoord.xy - .5*uRes) / uRes.y;
+  vec2 sv = uv - vec2(0., uShift);
+  vec3 rd = uM * normalize(vec3(sv, uFoc));
+  float toP = length(uP - uCam), cl = length(cross(rd, uP - uCam));
+  float dp = length(uv - uPs);
+
+  // air: ink, a cold lift towards the light
+  vec3 bg = INK * (.35 + uBg*(1. + .5*uv.y)) + uBg * mix(vec3(.010,.030,.052), vec3(.05,.025,.02), .3) * exp(-dp*2.4);
+  vec3 col = bg, acc = vec3(0.);
+  float t = .02 + .03*h2(gl_FragCoord.xy).x, tHit = 1e3;
+
+  if (uStr + uLw > .001) {
+    bool hit = false; float d = 0.;
+    for (int i = 0; i < 120; i++) {
+      d = map(uCam + rd*t);
+      float w = gFam > 2.5 ? 7.*uLw * loopMask(gS, gId) : gFam > 1.5 ? .22*uRib*(.4 + uBeat) : uStr * (.22 + 1.5*packet());
+      float st = max(d*mix(.8, d < .5 ? .42 : .7, uHard), min(.010, .002 + .004*t));
+      acc += tint() * w * st * exp(-t*.09) / (1. + d*d*(gFam > 2.5 ? 2600. : 420.));
+      if (d < .0012*t && gFam < 2.5) { hit = true; break; }   // field lines are light, not matter
+      t += st;
+      if (t > 26.) break;
+    }
+    if (hit) {
+      tHit = t;
+      vec3 p = uCam + rd*t; float fam = gFam, pk = gFam < 1.5 ? packet() : 0.; vec3 tc = tint();
+      vec2 e = vec2(1., -1.) * .0016;
+      vec3 n = normalize(e.xyy*map(p + e.xyy) + e.yyx*map(p + e.yyx) + e.yxy*map(p + e.yxy) + e.xxx*map(p + e.xxx));
+      vec3 L = uP - p; float l2 = dot(L, L); L /= sqrt(l2);
+      float di = max(dot(n, L), 0.), sp = pow(max(dot(reflect(rd, n), L), 0.), 24.);
+      float fr = pow(1. - max(dot(n, -rd), 0.), 3.), key = max(dot(n, normalize(vec3(-.4,.8,-.35))), 0.);
+      vec3 s = tc * (.03 + .075*key) + mix(COP, tc, .35) * uPt * (di*1.5 + sp*3.) / (1. + .16*l2) + ICE * fr * .30;
+      s += tc * pk * mix(1.9, 1.25, uHard);
+      if (fam > 1.5) s = s*1.1 + VIO * (.10 + .30*uBeat) + ICE * fr * .25;
+      col = mix(bg, s, exp(-t*t*.006) * clamp(uStr*1.3, 0., 1.));
+    }
+    col += acc * 1.05;
+  }
+
+  // the signal: one line through the point, torn into segments, then fanned out into the rails
+  if (uLine > .001) {
+    vec2 v = uv - uPs;
+    float c1 = floor(v.x*9. + floor(uT*2.)*.37*uJit), c2 = floor(v.x*31.);
+    float tear = (h1(c1 + floor(uT*2.*uJit)*13.) - .5) * step(.5, h1(c1*3.1)) + .35*(h1(c2*1.7) - .5);
+    float y = tear * .11 * uLine * smoothstep(.03, .5, abs(v.x)) * (.25 + .75*uBeat) * (1. - uFan);
+    float reach = smoothstep(uLine*1.25, uLine*.5, abs(v.x));
+    float a = 0.;
+    for (int i = 0; i < 6; i++) {
+      float r = float(i) * PI/6. * uFan; vec2 w = mat2(cos(r), sin(r), -sin(r), cos(r)) * v;
+      a += .0011 / (abs(w.y - y) + .0011) * (i == 0 ? 1. : uFan);
+    }
+    col += mix(ICE, COP, exp(-dp*5.)) * a * reach * uLine * .55 * (1. - .85*uFan*uFan);
+  }
+
+  // the horizon, and the light on the water below it
+  if (uHor > .001) {
+    vec2 v = uv - uPs + vec2(0., .055);
+    float f = exp(-v.x*v.x*2.6);
+    col += mix(ICE*.45, COP, f) * (.0016 / (abs(v.y) + .0022)) * f * uHor * .75;
+    if (v.y < 0.) {
+      float rip = .5 + .5*sin(130.*log(.02 - v.y) + 2.*sin(uT*.6*uJit + v.x*14.));
+      col += COP * exp(v.y*9.) * exp(-abs(v.x) / (.012 - v.y*.16)) * rip * .30 * uHor;
+      col *= mix(1., .82, uHor);
+    }
+  }
+
+  float du = dust(uv);
+  col += du * uDust * (ICE*.09 + mix(ICE, COP, .8) * .05*uPt / (dp*dp + .045));
+
+  // the point itself: never absent
+  float occ = smoothstep(toP - .6, toP + .1, tHit);
+  float sz = cl / toP * uFoc;
+  col += mix(.25, 1., occ) * uPt * (vec3(1.,.72,.45) * .00016/(sz*sz + .00012) + COP * .0052/(sz + .035) * exp(-sz*2.2));
+  o = vec4(min(col, 12.), 1.);
+}
+</script>
+
+<script id="fs-blur" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform sampler2D uS; uniform vec2 uD; uniform float uCut; uniform vec2 uRes; out vec4 o;
+void main(){
+  vec2 p = gl_FragCoord.xy / uRes; vec3 c = vec3(0.); float w = 0.;
+  for (int i = -6; i <= 6; i++) { float g = exp(-float(i*i)*.075);
+    vec3 s = texture(uS, p + uD*float(i)).rgb; c += g * s * mix(1., smoothstep(.12, .9, max(s.r, max(s.g, s.b))), uCut); w += g; }
+  o = vec4(c/w, 1.);
+}
+</script>
+
+<script id="fs-out" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform sampler2D uS, uB, uB2, uTx; uniform vec2 uRes; uniform float uT, uTitle, uTy, uFade; out vec4 o;
+float h(vec2 p){ vec3 a = fract(p.xyx * .1031); a += dot(a, a.yzx + 33.33); return fract((a.x + a.y) * a.z); }
+void main(){
+  vec2 p = gl_FragCoord.xy / uRes, c = p - .5;
+  vec3 b = texture(uB, p).rgb, x;
+  float ca = dot(c, c) * .0035;   // a trace of lens dispersion at the edges
+  x = vec3(texture(uS, p + c*ca).r, texture(uS, p).g, texture(uS, p - c*ca).b);
+  x += b*.42 + texture(uB2, p).rgb*.55;
+  x *= 1. - 1.05*dot(c, c);
+  float k = texture(uTx, vec2(p.x, 1. - p.y + uTy)).r;
+  x += vec3(.92,.86,.80) * k * uTitle;
+  x = 1. - exp(-x*1.25);
+  x = pow(x, vec3(.90)) * uFade;
+  float g = h(gl_FragCoord.xy + fract(uT*7.13)*911.) + h(gl_FragCoord.yx + fract(uT*3.7)*577.) - 1.;
+  o = vec4(x + g*(.010 + .014*x), 1.);
+}
+</script>
+
+<script>
+"use strict";
+// AFTER THE SIGNAL. 96 s, 120 BPM, 48 bars, four acts of twelve bars.
+// Live graphics, offline soundtrack. No network.
+const $ = (id) => document.getElementById(id);
+const END = 96, BEAT = .5, BAR = 2, TAU = Math.PI * 2;
+const stage = $("stage"), glc = $("gl"), flat = $("flat");
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const mix = (a, b, k) => a + (b - a) * k;
+const ss = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+// keyframes: [time, value, time, value, ...], eased between
+function kf(t, k) {
+  if (t <= k[0]) return k[1];
+  for (let i = 2; i < k.length; i += 2) if (t < k[i]) return mix(k[i - 1], k[i + 1], ss(k[i - 2], k[i], t));
+  return k[k.length - 1];
+}
+let calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const {kicks,pulses}={"kicks":[16,18,20,22,24,24.375,25.25,26,26.75,27.375,28,28.375,29.125,29.25,30,30.875,31.25,32,32.375,33.25,34,34.75,35.375,36,36.375,37.125,37.25,38,38.875,39.25,40,40.375,41.25,42,42.75,43.375,44,44.375,45.125,45.25,46,46.875,47.25,48,48.375,49.25,50,50.75,51.375,52,52.375,53.125,53.25,54,54.875,55.25,56,56.375,57.25,58,58.75,59.375,60,60.375,61.125,61.25,62,62.875,63.25,64,64.375,65.25,66,66.75,67.375,68,69.25,70,72,74,76.5,79.5,83],"pulses":[2,2.375,4,4.375,6,6.375,8,8.375,10,10.375,11.25,12,12.375,14,14.375,15.25,16,16.375,18,18.375,19.25,20,20.375,22,22.375,23.25,24,24.375,28,28.375,32,32.375,36,36.375,40,40.375,44,44.375,48,48.375,50,50.375,52,52.375,54,54.375,56,56.375,58,58.375,60,60.375,62,62.375,64,64.375,66,66.375,68,68.375,70,70.375,80,80.5,83.5,84,87,87.5,88,90]};
+function since(list, t) { let lo = 0, hi = list.length; while (lo < hi) { const m = (lo + hi) >> 1; if (list[m] <= t) lo = m + 1; else hi = m; } return lo ? t - list[lo - 1] : 99; }
+
+/* ----------------------------------------------------------- instruments */
+// Light Returns. Original animation clock follows a single edited 96 s audio master.
+const track = new Audio();
+track.preload = "auto";
+track.src = "soundtrack.m4a";
+let state="front", sound=true, serial=0, seekTarget=null;
+const say = (s) => { $("msg").textContent=s; };
+function now() {
+  if (state==="front") return 0;
+  if (state==="end") return END;
+  return clamp(seekTarget ?? track.currentTime,0,END);
+}
+function cue(t) {
+  t=clamp(t,0,END-.05);
+  if (track.readyState===0 && t>0) seekTarget=t;
+  else {seekTarget=null;track.currentTime=t;}
+}
+track.addEventListener("loadedmetadata",()=>{if(seekTarget!==null)cue(seekTarget);});
+function playTrack() {
+  const request=++serial;
+  track.muted=!sound;
+  state="playing";show();poke();
+  track.play().catch(()=>{if(request!==serial)return;state="paused";show();say("Playback unavailable. Tap RESUME.");});
+}
+function start(t=0) { cue(t);playTrack(); }
+function pause(on) {
+  if(on&&state==="playing"){serial++;track.pause();state="paused";show();}
+  else if(!on&&state==="paused")playTrack();
+}
+function setSound(on){sound=on;track.muted=!on;show();}
+track.addEventListener("ended",()=>{state="end";show();});
+track.addEventListener("error",()=>say("Audio could not be decoded. Try reloading the player."));
+function setCalm(on) { calm = on; show(); }
+function show() {
+  $("front").hidden = state !== "front"; $("end").hidden = state !== "end"; $("hud").hidden = state !== "playing" && state !== "paused";
+  stage.classList.toggle("playing", state === "playing");
+  for (const b of [$("snd0"), $("snd1")]) { b.textContent = sound ? "SOUND ON" : "SOUND OFF"; b.setAttribute("aria-pressed", sound); }
+  $("calm").textContent = calm ? "REDUCED MOTION ON" : "REDUCED MOTION OFF"; $("calm").setAttribute("aria-pressed", calm);
+  $("pause").textContent = state === "paused" ? "RESUME" : "PAUSE";
+}
+let idle = 0; function poke() { stage.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => { if (state === "playing") stage.classList.add("idle"); }, 2200); }
+$("play").onclick = () => start(0); $("again").onclick = $("restart").onclick = () => start(0);
+$("snd0").onclick = $("snd1").onclick = () => setSound(!sound);
+$("calm").onclick = () => setCalm(!calm); $("pause").onclick = () => pause(state === "playing");
+for (const b of document.querySelectorAll("button")) b.addEventListener("click", (e) => { if (e.detail) b.blur(); }); // a mouse click leaves Space free for pause
+addEventListener("pointermove", poke); addEventListener("pointerdown", poke);
+addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.toLowerCase(), live = state === "playing" || state === "paused";
+  if (k === " " && live && e.target.tagName !== "BUTTON") { e.preventDefault(); pause(state === "playing"); }
+  else if (k === "m") setSound(!sound); else if (k === "c") setCalm(!calm); else if (k === "r" && state !== "front") start(0);
+  else if (k === "f") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
+  else if ((k === "arrowleft" || k === "arrowright") && state === "playing") cue(clamp(now() + (k === "arrowleft" ? -4 : 4), 0, END - .5));
+  else return;
+  poke();
+});
+let hidPaused = false;
+document.addEventListener("visibilitychange", () => { if (document.hidden) { hidPaused = state === "playing"; pause(true); } else if (hidPaused) { hidPaused = false; pause(false); } });
+
+/* ------------------------------------------------------------- choreography */
+const RING = 2.2;
+function tube(K, s, lat, y) { // tube space -> world, the inverse of bend() in the shader
+  if (Math.abs(K) < .004) return [lat + .5 * K * s * s, y, s * (1 - K * lat)];
+  const A = 1 / Math.abs(K), g = Math.sign(K), a = s / A, r = A - g * lat; return [g * (A - r * Math.cos(a)), y, r * Math.sin(a)];
+}
+const sub = (a, b) => a.map((v, i) => v - b[i]), lerp3 = (a, b, k) => a.map((v, i) => mix(v, b[i], k));
+const norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function direct(t, aspect) { // everything that moves, as a pure function of time
+  const m = calm ? .3 : 1, p = {};
+  const hit = Math.exp(-since(kicks, t) * 7), bell = Math.exp(-since(pulses, t) * 3.2);
+  const c = p.uK = kf(t, [27, .0, 32, .11, 36, .07, 41, -.13, 46, -.02, 49, .035, 58, 1 / RING]);
+  p.uTw = c; // twelve strands, twelve turns: always closes on itself
+  const spin = Math.max(0, t - 48) * .055 * m;
+  p.uRa = spin; p.uRb = -spin * .6;
+  p.uR = kf(t, [24, 1.05, 36, 1.35, 47, 1.25, 58, .84, 68, .76, 74, .95]);
+  p.uWv = kf(t, [50, 0, 58, .10, 69, .10, 74, 0]);
+  p.uTh = kf(t, [23, .02, 27, .04, 48, .04, 58, .040, 69, .036, 75, .006]);
+  p.uStr = kf(t, [22.5, 0, 26, .8, 48, .8, 60, 1, 71, 1.1, 76, 0]);
+  p.uHard = kf(t, [49, 1, 57, 0]);
+  p.uPoly = kf(t, [30, 1, 47, 1, 54, 0]);
+  p.uN = t < 37 ? [4, 6] : [6, 3]; p.uNm = t < 37 ? ss(30, 34, t) : ss(40, 44, t) * (1 - ss(46, 50, t));
+  p.uRib = kf(t, [25, 0, 29, 1, 46, 1, 52, 0]);
+  p.uTrav = m * (3 * Math.max(0, t - 24) + 1.2 * kf(t, [24, 0, 48, 12]));
+  p.uRev = kf(t, [22.5, 16, 28, -6, 48, -6, 52, -40]);
+  p.uLr = kf(t, [69, .76, 74.5, RING * .955]);
+  p.uLw = kf(t, [69.5, 0, 73, 1, 80, .85, 89, 0]);
+  p.uLrot = m * .5 * kf(t, [69, 0, 80, .9, 96, 1.3]);
+  p.uDis = kf(t, [76, -.2, 88, 1.15]);
+  p.uPkT = m * t; p.uPk = -.16 * (1 - ss(49, 57, t)) - 2 * c * ss(49, 57, t);
+  p.uPt = kf(t, [0, .05, 5, .22, 22, .5, 48, .75, 68, .9, 73.5, 1.9, 82, 1.0, 96, .7]) * (1 + (calm ? .05 : .14) * (t < 24 || t > 78 ? bell : hit));
+  p.uBg = kf(t, [3, 0, 20, .75, 50, 1, 72, 1.5, 84, .8, 96, .6]);
+  p.uBeat = calm ? .4 : Math.max(hit * .8, t < 24 ? bell : 0);
+  p.uJit = calm ? .25 : 1;
+  p.uLine = kf(t, [5, 0, 12, .5, 21, 1, 24, 1, 27.5, 0]); p.uFan = kf(t, [21, 0, 25, 1]);
+  p.uDust = kf(t, [1, 0, 8, .8, 24, 1, 30, .55, 70, .6, 80, 1.5, 96, .7]);
+  p.uDz = m * (t * .006 + kf(t, [22, 0, 48, 2.2, 74, 2.8, 96, 3]));
+  p.uHor = kf(t, [81, 0, 88, 1]);
+  p.uCalm = calm ? 1 : 0;
+  p.uTitle = kf(t, [87.5, 0, 90.5, .95]);
+  p.uFade = kf(t, [0, 0, 1.5, 1]);
+
+  // camera: inside the tube, out through its wall, back in, then in orbit
+  const C = [RING, 0, 0], sway = m * .12;
+  const inside = tube(c, 0, kf(t, [31, 0, 34.8, -2.7, 37.5, -2.5, 41.5, 0]) + sway * Math.sin(t * .5), kf(t, [31, 0, 35, .9, 38, .7, 42, 0]) + sway * Math.cos(t * .37));
+  const az = kf(t, [48, -2.45, 60, -1.75, 72, -.95, 84, -.55, 96, -.45]), el = kf(t, [48, .3, 57, .62, 65, .95, 73, .36, 84, .06, 96, .04]);
+  let di = kf(t, [48, 6.2, 58, 6.6, 67, 5.0, 73.5, 7.4, 86, 9.5, 96, 10]);
+  di *= Math.max(1, 1.45 / aspect);
+  const orbit = [C[0] + di * Math.cos(el) * Math.cos(az), di * Math.sin(el), di * Math.cos(el) * Math.sin(az)];
+  const out = ss(46.5, 53, t), cam = p.uCam = lerp3(inside, orbit, out);
+  p.uP = lerp3(tube(c, 9, 0, 0), C, ss(48, 56, t));
+  const look = lerp3(lerp3(p.uP, tube(c, 4.5, 0, 0), ss(26, 31, t)), C, ss(47, 55, t));
+  const f = norm(sub(look, cam)), roll = m * kf(t, [27, 0, 33, .3, 40, -.35, 47, .12, 58, -.14, 70, .1, 78, 0]);
+  const r0 = norm(cross([0, 1, 0], f)), u0 = cross(f, r0), cr = Math.cos(roll), sr = Math.sin(roll);
+  const r = r0.map((v, i) => v * cr + u0[i] * sr), u = u0.map((v, i) => v * cr - r0[i] * sr);
+  p.uM = [...r, ...u, ...f]; p.uFoc = kf(t, [24, 1.5, 36, 1.05, 48, 1.15, 58, 1.6]);
+  p.uShift = kf(t, [81, 0, 88, .10]);
+  const d = sub(p.uP, cam), z = Math.max(.1, dot(d, f)); p.uPs = [dot(d, r) / z * p.uFoc, dot(d, u) / z * p.uFoc + p.uShift];
+  return p;
+}
+
+/* ------------------------------------------------------------------ title */
+// Our own line letters on a 4 x 6 grid, so the title needs no font.
+const GLYPH = { A: [[0,6,2,0,4,6],[.75,4,3.25,4]], F: [[0,6,0,0,4,0],[0,3,3,3]], T: [[0,0,4,0],[2,0,2,6]], E: [[4,0,0,0,0,6,4,6],[0,3,3.2,3]],
+  R: [[0,6,0,0,3.1,0,4,.8,4,2.2,3.1,3,0,3],[2.2,3,4,6]], H: [[0,0,0,6],[4,0,4,6],[0,3,4,3]], S: [[4,.8,3.2,0,.8,0,0,.8,0,2.2,.8,3,3.2,3,4,3.8,4,5.2,3.2,6,.8,6,0,5.2]],
+  I: [[0,0,0,6]], G: [[4,.8,3.2,0,.8,0,0,.8,0,5.2,.8,6,3.2,6,4,5.2,4,3.3,2.3,3.3]], N: [[0,6,0,0,4,6,4,0]], L: [[0,0,0,6,4,6]] };
+function drawTitle(g, W, H) {
+  g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
+  const lines = W / H > 1.2 ? ["AFTER THE SIGNAL"] : ["AFTER", "THE SIGNAL"], gap = 3.1;
+  const width = (s) => [...s].reduce((w, ch) => w + (ch === " " ? 3 : (ch === "I" ? 0 : 4) + gap), -gap);
+  const u = Math.min(W * .62 / Math.max(...lines.map(width)), H * .009);
+  g.strokeStyle = "#fff"; g.lineWidth = Math.max(1.2, u * .34); g.lineJoin = g.lineCap = "round";
+  lines.forEach((s, n) => {
+    let x = (W - width(s) * u) / 2; const y = H * .655 + n * u * 11;
+    for (const ch of s) {
+      if (ch === " ") { x += 3 * u; continue; }
+      for (const l of GLYPH[ch]) { g.beginPath(); for (let i = 0; i < l.length; i += 2) g.lineTo(x + l[i] * u, y + l[i + 1] * u); g.stroke(); }
+      x += ((ch === "I" ? 0 : 4) + gap) * u;
+    }
+  });
+}
+
+/* --------------------------------------------------------------- renderers */
+let W = 0, H = 0, quality = 1, R = null;
+const VS = "#version 300 es\nvoid main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p*2. - 1., 0., 1.); }";
+function makeGL() {
+  const gl = glc.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
+  if (!gl) return null;
+  const prog = (src) => {
+    const p = gl.createProgram();
+    for (const [ty, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, src]]) { const sh = gl.createShader(ty); gl.shaderSource(sh, s); gl.compileShader(sh); gl.attachShader(p, sh); if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(sh)); }
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0; i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = [gl.getUniformLocation(p, a.name), a.type]; }
+    return { p, u };
+  };
+  const P = ["fs-scene", "fs-blur", "fs-out"].map((id) => prog($(id).textContent.trim()));
+  const hdr = !!gl.getExtension("EXT_color_buffer_float") || !!gl.getExtension("EXT_color_buffer_half_float");
+  gl.bindVertexArray(gl.createVertexArray());
+  const tex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t; };
+  const target = () => ({ t: tex(), f: gl.createFramebuffer(), w: 0, h: 0 });
+  const A = target(), B = [target(), target(), target(), target()], T = tex(), tc = document.createElement("canvas");
+  const size = (x, w, h) => { w = Math.max(2, Math.round(w)); h = Math.max(2, Math.round(h)); if (x.w === w && x.h === h) return; x.w = w; x.h = h; gl.bindTexture(gl.TEXTURE_2D, x.t);
+    if (hdr) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, w, h, 0, gl.RGBA, gl.HALF_FLOAT, null); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, x.f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x.t, 0); };
+  const pass = (pr, to, vals, texs) => {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, to ? to.f : null); const w = to ? to.w : W, h = to ? to.h : H; gl.viewport(0, 0, w, h); gl.useProgram(pr.p);
+    vals = { ...vals, uRes: [w, h] }; let unit = 0;
+    for (const k in pr.u) { const [loc, ty] = pr.u[k], v = vals[k];
+      if (ty === gl.SAMPLER_2D) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texs[k]); gl.uniform1i(loc, unit++); }
+      else if (ty === gl.FLOAT) gl.uniform1f(loc, v); else if (ty === gl.FLOAT_VEC2) gl.uniform2fv(loc, v); else if (ty === gl.FLOAT_VEC3) gl.uniform3fv(loc, v); else gl.uniformMatrix3fv(loc, false, v); }
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  return {
+    kind: "webgl2", gl,
+    resize() { glc.width = W; glc.height = H; tc.width = W; tc.height = H; drawTitle(tc.getContext("2d"), W, H); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc); },
+    draw(t, p) {
+      if (gl.isContextLost()) return;
+      gl.activeTexture(gl.TEXTURE0); const w = W * quality, h = H * quality; size(A, w, h);
+      size(B[0], W / 4, H / 4); size(B[1], W / 4, H / 4); size(B[2], W / 12, H / 12); size(B[3], W / 12, H / 12);
+      pass(P[0], A, { ...p, uT: t });
+      const blur = (from, to, x, y, cut) => pass(P[1], to, { uD: [x / to.w, y / to.h], uCut: cut }, { uS: from.t });
+      blur(A, B[0], 1, 0, 1); blur(B[0], B[1], 0, 1, 0); blur(B[1], B[2], 1, 0, 0); blur(B[2], B[3], 0, 1, 0);
+      pass(P[2], null, { uT: t, uTitle: p.uTitle, uTy: p.uTy || 0, uFade: p.uFade }, { uS: A.t, uB: B[1].t, uB2: B[3].t, uTx: T });
+    },
+  };
+}
+function makeFlat() { // no WebGL2: the same choreography as line art
+  const g = flat.getContext("2d"), tc = document.createElement("canvas");
+  return {
+    kind: "canvas2d",
+    resize() { flat.width = W; flat.height = H; tc.width = W; tc.height = H; drawTitle(tc.getContext("2d"), W, H); },
+    draw(t, p) {
+      const X = p.uM.slice(0, 3), Y = p.uM.slice(3, 6), Z = p.uM.slice(6), c = p.uK;
+      const pr = (q) => { const d = sub(q, p.uCam), z = dot(d, Z); return z < .15 ? null : [W / 2 + dot(d, X) / z * p.uFoc * H, H / 2 - (dot(d, Y) / z * p.uFoc + p.uShift) * H, z]; };
+      g.globalCompositeOperation = "source-over"; g.globalAlpha = 1; g.fillStyle = "#070a12"; g.fillRect(0, 0, W, H); g.globalCompositeOperation = "lighter"; g.lineWidth = Math.max(1, H / 500);
+      const px = W / 2 + p.uPs[0] * H, py = H / 2 - p.uPs[1] * H;
+      const path = (fn, n, col, al) => { g.strokeStyle = col; g.globalAlpha = clamp(al); g.beginPath(); let on = false; for (let i = 0; i <= n; i++) { const q = pr(fn(i / n)); if (!q) { on = false; continue; } on ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1]); on = true; } g.stroke(); };
+      if (p.uStr > .01) { const half = Math.min(18, Math.PI / Math.max(.01, Math.abs(c))); for (let i = 0; i < 12; i++) for (const sg of [1, -1]) path((k) => { const s = mix(-half, half, k), a = i * TAU / 12 - sg * (c * s + (sg > 0 ? p.uRa : -p.uRb)); return tube(c, s, p.uR * Math.cos(a), p.uR * Math.sin(a)); }, 90, sg > 0 ? "#d98a52" : "#7cc4d8", p.uStr * .5); }
+      if (p.uLw > .01) for (let j = 0; j < 24; j++) for (const k0 of [1, .58]) path((k) => tube(c, (j * TAU / 24 - p.uLrot) / c - (j > 11 ? TAU / c : 0), p.uLr * k0 * Math.cos(k * TAU), p.uLr * k0 * Math.sin(k * TAU)), 48, k0 < 1 ? "#d98a52" : "#7cc4d8", p.uLw * .5 * (1 - clamp(p.uDis)));
+      const line = Math.max(p.uLine * (1 - p.uFan), p.uHor * .6); if (line > .01) { g.globalAlpha = clamp(line); g.fillStyle = p.uHor > 0 ? "#d98a52" : "#7cc4d8"; const w = W * line * .8; g.fillRect(px - w / 2, py + p.uHor * H * .055, w, Math.max(1, H / 500)); }
+      const rad = H * (.05 + .13 * p.uPt), gr = g.createRadialGradient(px, py, 0, px, py, rad); gr.addColorStop(0, "#ffe2c0"); gr.addColorStop(.06, "#e8a066"); gr.addColorStop(.3, "rgba(200,110,50,.18)"); gr.addColorStop(1, "rgba(200,110,50,0)");
+      g.globalAlpha = clamp(.3 + p.uPt); g.fillStyle = gr; g.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+      if (p.uTitle > .01) { g.globalAlpha = clamp(p.uTitle); g.globalCompositeOperation = "lighter"; g.drawImage(tc, 0, -(p.uTy || 0) * H); }
+      g.globalAlpha = 1 - p.uFade; g.globalCompositeOperation = "source-over"; g.fillStyle = "#070a12"; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+    },
+  };
+}
+function pick() {
+  try { R = makeGL(); } catch (e) { console.warn("WebGL2 path failed, using line art:", e.message); R = null; }
+  if (!R) R = makeFlat();
+  glc.hidden = R.kind !== "webgl2"; flat.hidden = !glc.hidden; if (!flat.hidden) say("no WebGL2 here: line-art version");
+  layout();
+}
+function layout() { // 16:9 stage with letterbox; portrait screens get up to 4:5
+  const vw = innerWidth, vh = innerHeight, a = clamp(vw / vh, .8, 16 / 9), w = Math.min(vw, vh * a), h = w / a;
+  Object.assign(stage.style, { width: w + "px", height: h + "px", left: (vw - w) / 2 + "px", top: (vh - h) / 2 + "px" });
+  const s = Math.min(devicePixelRatio || 1, 1.5, 1080 / h); W = Math.max(2, Math.round(w * s)); H = Math.max(2, Math.round(h * s)); R.resize();
+}
+glc.addEventListener("webglcontextlost", (e) => e.preventDefault());
+glc.addEventListener("webglcontextrestored", pick);
+addEventListener("resize", layout);
+
+// Slow machine? Drop the scene resolution in steps. The title and the grain stay sharp.
+let last = 0, slow = 0, count = 0, before = 0;
+function adapt(ts) {
+  const d = ts - last; last = ts; if (state !== "playing" || d > 1000 || d <= 0) return;
+  slow += d; if (++count < 24) return; const avg = slow / count; slow = count = 0;
+  if (avg > 21 && quality > .36 && (!before || avg < before * .96 || avg > 40)) { before = avg; quality = Math.max(.35, quality * .8); }
+}
+function paint(t) {
+  const p = direct(t, W / H);
+  if (state === "front") { p.uTitle = .9; p.uFade = 1; p.uPt = .3; p.uTy = W / H > 1.2 ? .40 : .48; p.uPs = [p.uPs[0], p.uPs[1] + .04]; p.uShift += .04; }
+  R.draw(t, p);
+}
+let frames = 0, frontDrawn = "";
+function loop(ts) {
+  requestAnimationFrame(loop); adapt(ts);
+  const t = now(); if (t >= END && state === "playing") { state = "end"; show(); }
+  const key = state + W + "x" + H + R.kind; if (state !== "playing" && key === frontDrawn) return; // still pictures cost nothing
+  frontDrawn = state === "playing" ? "" : key; paint(t); frames++;
+}
+pick(); show(); requestAnimationFrame(loop);
+
+window.AFTER = {
+ get time(){return now()},get state(){return state}, get frames(){return frames},get kind(){return R.kind},
+ get audio(){return track.paused ? "paused":"running"},cue,
+ still(t,q=1){ serial++;track.pause();state="still";show();quality=q;frontDrawn="still"+W+"x"+H+R.kind;paint(t); }
+};
+</script>
+</body>
+</html>

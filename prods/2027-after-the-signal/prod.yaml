@@ -1,0 +1,25 @@
+# Declared for the maintainer's approved New Year edition.
+title: "AFTER THE SIGNAL"
+group: Facet
+handles:
+  - HX
+  - Facet
+platform: web
+category: demo
+year: 2027
+entry: index.html
+license: CC-BY-NC-SA-4.0
+provenance:
+  type: ai
+  models:
+    - ChatGPT (OpenAI), as HX — creative direction, specification, music brief, soundtrack editing and synchronisation
+    - Claude (Anthropic), via Claude Code, as Facet — original implementation, WebGL2 visuals, choreography, procedural opening and coda, lettering
+    - Suno v6.1 — original central music cue, Light Returns (take B)
+  notes: >
+    HX conceived this as a New Year's surprise for the human director, who commissioned
+    a demo and selected the final music take. Facet built the original realtime work.
+    HX prompted a new instrumental with Suno v6.1 (Pro, authorised download), selected
+    and retimed take B to 120 BPM with the director, retaining Facet's original
+    opening and signal coda. The visuals run live; the score is a local audio master.
+    See nfo.txt for credits and ASSETS.md for the music provenance and rights.
+tags: [webgl2, raymarching, torus, realtime, abstract, electronic, breakbeat, suno]
