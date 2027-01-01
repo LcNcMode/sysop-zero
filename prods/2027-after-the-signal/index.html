@@ -22,6 +22,7 @@
   button:hover { border-color: var(--copper); color: var(--copper); }
   button:focus-visible { outline: 2px solid var(--copper); outline-offset: 3px; }
   button.go { color: var(--copper); border-color: var(--copper); padding: 11px 34px; font-size: 15px; }
+  #version button[aria-pressed="true"] { color: var(--ink); background: var(--copper); border-color: var(--copper); }
   .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
   #hud { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px; transition: opacity .5s; }
   #hud button { padding: 6px 11px; font-size: 11px; }
@@ -48,6 +49,10 @@
   <canvas id="gpu" hidden></canvas>
   <canvas id="flat" hidden></canvas>
   <div id="front">
+    <div class="row" id="version" role="group" aria-label="Version">
+      <button id="vGl" aria-pressed="true">WEBGL &middot; CLASSIC</button>
+      <button id="vGpu" aria-pressed="false">WEBGPU &middot; CORONA</button>
+    </div>
     <button class="go" id="play">PLAY</button>
     <div class="row">
       <button id="snd0" aria-pressed="true">SOUND ON</button>
@@ -336,7 +341,8 @@ struct Settings {
  pk:f32, pkt:f32, line:f32, fan:f32,
  jit:f32, dust:f32, dz:f32, hor:f32
 }
-struct Spark { position:vec4f, axis:vec4f, rgb:vec4f }
+struct Spark { pos:vec4f, vel:vec4f, tail:vec4f }
+struct Sim { t:f32, dt:f32, hit:f32, seed:f32, weight:f32 }
 @group(0) @binding(0) var<uniform> u:Settings;
 @group(0) @binding(1) var<storage,read_write> outSparks:array<Spark>;
 const tau=6.28318530718;
@@ -364,19 +370,41 @@ fn project(p:vec3f)->vec3f{
  let xy=vec2f(dot(r,u.axisX.xyz),dot(r,u.axisY.xyz))*u.foc/max(.01,z)+vec2f(0.,u.shift);
  return vec3f(xy,length(r)*sign(z));
 }
+@group(0) @binding(3) var<uniform> sim:Sim;
+// A divergence-free drift: each component ignores its own coordinate, so nothing piles up.
+fn flow(p:vec3f,t:f32)->vec3f{
+ return vec3f(sin(p.y*1.7+t*.9)+cos(p.z*2.3-t*.7),sin(p.z*1.9+t*.8)+cos(p.x*2.1+t*.6),sin(p.x*1.6-t*.9)+cos(p.y*2.4+t*.5));
+}
+// One fixed step. The music pulls the cloud into the ring, kicks throw it off, the spring takes it back.
 @compute @workgroup_size(64)
 fn simulate(@builtin(global_invocation_id) index:vec3u){
- let id=index.x;let i=id*9u;let t=u.t;
- let p=project(path(id,t));let q=project(path(id,t-.024));
- let mass=rnd(i+5u);let hot=pow(mass,14.);
- let v=p.xy-q.xy;let d=normalize(v+vec2f(.00001,.00001));
- let age=smoothstep(51.,58.,t)*(1.-smoothstep(76.,84.,t));
- let flake=pow(.5+.5*cos(t*3.*u.motion+rnd(i+6u)*tau),4.);
- let alpha=age*(.13+.87*flake)*(.24+1.4*hot)*(.8+.55*u.beat);
- let hue=select(vec3f(.04,.67,1.),vec3f(1.,.28,.032),id%3u==0u);
- let rgb=mix(hue,vec3f(1.,.91,.73),hot*.26);
- let r=max(.8/u.res.y,(.0006+.002*hot)*7./max(3.,p.z));
- outSparks[id]=Spark(vec4f(p,r),vec4f(d,min(.025,length(v))*(.45+.7*hot),0.),vec4f(rgb,alpha));
+ let id=index.x;let i=id*9u;let t=sim.t;
+ let j=rnd(i+2u);let k=rnd(i+3u);let g=rnd(i+4u);let hot=pow(rnd(i+5u),14.);
+ let target_=path(id,t);
+ if(sim.seed>.5){
+   let dir=normalize(vec3f(rnd(i+7u),rnd(i+8u),rnd(i+6u))-.5+vec3f(.0001));
+   let p=target_+dir*mix(4.5,.1,smoothstep(49.,58.,t))*(.25+g);
+   outSparks[id]=Spark(vec4f(p,0.),vec4f(0.),vec4f(p,0.));
+   return;
+ }
+ let s=outSparks[id];var p=s.pos.xyz;var v=s.vel.xyz;
+ let letGo=smoothstep(70.8+1.6*j,73.5+g*2.,t);
+ let gather=smoothstep(49.,58.,t)*(1.-letGo);
+ let carry=(target_-path(id,t-sim.dt))/sim.dt;
+ let flat_=vec3f(p.x-2.2,0.,p.z);
+ let around=flat_/max(length(flat_),.001);
+ let off=p-(vec3f(2.2,0.,0.)+around*2.2);
+ let out_=off/max(length(off),.001);
+ var acc=(target_-p)*mix(.15,24.,gather*gather)*(.5+.9*j)+(carry-v)*mix(.3,5.,gather);
+ acc+=flow(p*1.3,t)*mix(2.6,.3,gather)*u.motion;
+ acc+=out_*(sim.hit*(8.+22.*k)+exp(-abs(t-58.)*7.)*34.)*gather*u.motion;
+ acc+=(out_*(1.5+3.*k)+around*1.2+vec3f(0.,(g-.5)*3.,0.))*letGo*(1.-smoothstep(73.,77.,t))*u.motion;
+ v=(v+acc*sim.dt)*exp(-sim.dt*mix(.35,1.4,gather));
+ v*=min(1.,12./max(length(v),.001));
+ p+=v*sim.dt;
+ var tail=mix(s.tail.xyz,p,1.-exp(-sim.dt*6.));
+ let lag=tail-p;tail=p+lag*min(1.,1.1/max(length(lag),.001));
+ outSparks[id]=Spark(vec4f(p,0.),vec4f(v,0.),vec4f(tail,0.));
 }
 @group(0) @binding(2) var<storage,read> particles:array<Spark>;
 struct VertexOut {
@@ -386,14 +414,26 @@ struct VertexOut {
  @location(2) stretch:f32
 }
 @vertex fn stars(@builtin(vertex_index) vi:u32,@builtin(instance_index) id:u32)->VertexOut{
- let star=particles[id];
+ let star=particles[id];let i=id*9u;let t=u.t;
  let a=array(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1));
- let d=star.axis.xy;let r=star.position.w;let stretch=star.axis.z/r;
+ let head=project(star.pos.xyz);let back=project(star.tail.xyz);
+ if(head.z<0.||back.z<0.){return VertexOut(vec4f(2.,2.,2.,1.),vec2f(0.),vec4f(0.),0.);}
+ let move_=head.xy-back.xy;let len=min(length(move_),.11);
+ let d=normalize(move_+vec2f(.00001,.00001));
+ let hot=pow(rnd(i+5u),14.);
+ let r=max(.8/u.res.y,(.0006+.002*hot)*7./max(3.,head.z));
+ let stretch=len*.5/r;
  let uv=a[vi]*vec2f(2.+stretch,2.);
- let center=star.position.xy-d*star.axis.z;
+ let center=head.xy-d*len*.5;
  let xy=center+r*(uv.x*d+uv.y*vec2f(-d.y,d.x));
- let pos=vec4f(xy*2.*vec2f(u.res.y/u.res.x,1.),star.position.z/40.,1.);
- return VertexOut(pos,uv,star.rgb,stretch);
+ let pos=vec4f(xy*2.*vec2f(u.res.y/u.res.x,1.),head.z/40.,1.);
+ let age=smoothstep(48.,53.,t)*(1.-smoothstep(76.,84.,t));
+ let flake=pow(.5+.5*cos(t*3.*u.motion+rnd(i+6u)*tau),4.);
+ let speed=smoothstep(.8,4.,length(star.vel.xyz));
+ let alpha=age*(.13+.87*flake+.5*speed)*(.24+1.4*hot)*(.8+.55*u.beat)*sim.weight/(1.+stretch*.07);
+ let hue=select(vec3f(.04,.67,1.),vec3f(1.,.28,.032),id%3u==0u);
+ let rgb=mix(hue,vec3f(1.,.91,.73),max(hot*.26,speed*.45));
+ return VertexOut(pos,uv,vec4f(rgb,alpha),stretch);
 }
 @fragment fn flare(v:VertexOut)->@location(0) vec4f {
  let d=vec2f(max(abs(v.uv.x)-v.stretch,0.),v.uv.y);
@@ -877,10 +917,12 @@ async function makeGPU(){
  const buffer=size=>dev.createBuffer({size,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
  const uniforms=buffer(240), last=buffer(32), kernels=Array.from({length:4},()=>buffer(32));
  const group=(pipe,resources)=>dev.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:resources.map((resource,binding)=>({binding,resource}))});
- const n=24576, particles=dev.createBuffer({size:48*n,usage:GPUBufferUsage.STORAGE});
- const computeGroup=group(compute,[{buffer:uniforms},{buffer:particles}]);
+ const most=65536, particles=dev.createBuffer({size:48*most,usage:GPUBufferUsage.STORAGE});
+ const simData=buffer(32);let simStep=null, simCount=0;
+ const computeGroup=dev.createBindGroup({layout:compute.getBindGroupLayout(0),entries:[
+   {binding:0,resource:{buffer:uniforms}},{binding:1,resource:{buffer:particles}},{binding:3,resource:{buffer:simData}}]});
  const starGroup=dev.createBindGroup({layout:stars.getBindGroupLayout(0),entries:[
-   {binding:0,resource:{buffer:uniforms}},{binding:2,resource:{buffer:particles}}]});
+   {binding:0,resource:{buffer:uniforms}},{binding:2,resource:{buffer:particles}},{binding:3,resource:{buffer:simData}}]});
  let depth;
  const sceneGroup=group(world,[{buffer:uniforms}]);
  const tex=(w,h,fmt='rgba16float')=>dev.createTexture({size:[w,h],format:fmt,
@@ -911,6 +953,23 @@ async function makeGPU(){
   screen=group(finish,[{buffer:last},sampler,views[0],views[2],views[4],title.createView()]);
  }
  const order='Foc Shift K Tw Ra Rb R Wv Th Str Hard Poly Nm Rib Trav Rev Lr Lw Lrot Dis Pt Bg Beat Pk PkT Line Fan Jit Dust Dz Hor'.split(' ').map(k=>'u'+k);
+ // 60 steps a second, each in its own submit so it sees its own time and kick.
+ function step(i,seed,n){
+  const at=i/60;
+  dev.queue.writeBuffer(simData,0,new Float32Array([at,1/60,calm?0:Math.exp(-since(kicks,at)*7),seed?1:0,Math.sqrt(24576/n)]));
+  const enc=dev.createCommandEncoder(), job=enc.beginComputePass();
+  job.setPipeline(compute);job.setBindGroup(0,computeGroup);job.dispatchWorkgroups(n/64);job.end();
+  dev.queue.submit([enc.finish()]);
+ }
+ function simulate(t,n){
+  const goal=Math.round(t*60);
+  // A seek, a replay or more sparks: start 90 steps back and play up to now.
+  // A slow frame only skips ahead, so a slow GPU never pays for a fresh warm-up on top.
+  if(simStep===null||goal<simStep||goal-simStep>120||n>simCount){simStep=goal-90;step(simStep,true,n);}
+  else if(goal-simStep>8)simStep=goal-8;
+  while(simStep<goal)step(++simStep,false,n);
+  simCount=n;
+ }
  return {kind:'webgpu',get stopped(){return stopped},get busy(){return inflight>1},get dims(){return [sw,sh,'16F']},resize:allocate,ready:()=>dev.queue.onSubmittedWorkDone(),
   draw(t,p){
    if(stopped)return;
@@ -921,12 +980,10 @@ async function makeGPU(){
        ...m.slice(0,3),0,...m.slice(3,6),0,...m.slice(6,9),0,t,...order.map(k=>p[k])]);
     dev.queue.writeBuffer(uniforms,0,packet);
     dev.queue.writeBuffer(last,0,new Float32Array([W,H,0,0,t,p.uTitle,p.uTy||0,p.uFade]));
+    const active=corona&&t>=48&&t<84;
+    const n=preset.value==='light'||quality<.8?16384:preset.value==='fine'?65536:32768;
+    if(active)simulate(t,n);else simStep=null;
     const enc=dev.createCommandEncoder();
-    const active=corona&&t>=51&&t<84;
-    if(active) {
-      const job=enc.beginComputePass(); job.setPipeline(compute); job.setBindGroup(0,computeGroup);
-      job.dispatchWorkgroups(n/64);job.end();
-    }
     const run=(pipeline,bind,view)=>{
       const pass=enc.beginRenderPass({depthStencilAttachment:pipeline===world?{
        view:depth.createView(),depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'discard'}:undefined,colorAttachments:[{view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]});
@@ -949,15 +1006,21 @@ const look = $("look"), preset = $("quality");
 function use(r) {
   R = r; corona = r === gpu && look.value === "corona";
   glc.hidden = r !== gl; gpuCanvas.hidden = r !== gpu; flat.hidden = r !== line;
-  setQuality(); layout();
+  setQuality(); layout(); mark();
+}
+function mark() { // the two version buttons mirror the look selector
+  $("vGl").setAttribute("aria-pressed", look.value === "classic");
+  $("vGpu").setAttribute("aria-pressed", look.value !== "classic");
 }
 const fallback = () => gl || (line ||= makeFlat());
 function gpuLost(why) { // any WebGPU trouble ends here: same moment, same sound, the classic picture
   const active = R === gpu; gpu = null; look.value = "classic";
   if (active) use(fallback());
+  mark();
   say("WebGPU: " + why + ". Showing the classic look.", 8000);
 }
 async function setLook() {
+  mark();
   if (look.value === "classic") { say(""); use(fallback()); return; }
   if (!gpu) {
     say("Preparing WebGPU...");
@@ -1026,6 +1089,9 @@ function loop(ts) {
   const key = [state, W, H, R.kind, corona, calm, quality, t].join(); if (state !== "playing" && key === drawn) return; // still pictures cost nothing
   drawn = state === "playing" ? "" : key; paint(t); frames++;
 }
+$("vGl").onclick = () => { look.value = "classic"; setLook(); };
+$("vGpu").onclick = () => { look.value = "corona"; setLook(); };
+if (!navigator.gpu) { $("vGpu").disabled = true; $("vGpu").textContent = "WEBGPU \u00b7 not in this browser"; }
 look.onchange = () => { look.blur(); setLook(); poke(); };
 preset.onchange = () => { preset.blur(); setQuality(); poke(); };
 $("infoBtn").onclick = () => setInfo($("info").hidden);
