@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>AFTER THE SIGNAL</title>
-<!-- New Year edition. HX (ChatGPT): creative specification and soundtrack edit. Facet (Claude Code): visuals, original score bookends and implementation. Suno v6.1: central cue. See ASSETS.md. -->
+<!-- New Year edition. HX (ChatGPT): creative specification and soundtrack edit. Facet (Claude Code): visuals, original score bookends and implementation. Suno v6.1: central cue. CORONA look: HX (ChatGPT), WebGPU port and light treatment; Facet, release integration. See ASSETS.md. -->
 <style>
   :root { --ink:#070a12; --ice:#a9dcea; --copper:#e8a066; }
   * { box-sizing: border-box; }
@@ -28,12 +28,24 @@
   .idle #hud { opacity: 0; pointer-events: none; }
   .idle #hud:has(:focus-visible) { opacity: 1; pointer-events: auto; }
   @media(max-height:500px){#front{gap:5px;padding-bottom:2%} #front button{font-size:10px;padding:4px 10px;min-height:34px}}
-  #msg { position: absolute; left: 12px; top: 10px; margin: 0; font-size: 11px; opacity: .7; }
+  #msg { position: absolute; left: 12px; top: 62px; margin: 0; font-size: 11px; opacity: .8; pointer-events: none; }
+  select { font: inherit; font-size: 11px; letter-spacing: .06em; color: var(--ice); background: rgba(7,10,18,.8);
+    border: 1px solid rgba(169,220,234,.35); border-radius: 0; padding: 6px 8px; min-height: 44px; min-width: 0; cursor: pointer; }
+  select:focus-visible, input:focus-visible { outline: 2px solid var(--copper); outline-offset: 3px; }
+  #tools { position: absolute; top: 10px; right: 12px; display: flex; gap: 8px; transition: opacity .5s; }
+  #tools button { padding: 6px 11px; font-size: 11px; }
+  #info { position: absolute; left: 12px; right: 12px; bottom: 66px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+    font-size: 11px; transition: opacity .5s; }
+  #stats { background: rgba(7,10,18,.7); padding: 2px 6px; font-variant-numeric: tabular-nums; }
+  #scrub { flex: 1 1 160px; min-width: 120px; height: 32px; accent-color: var(--copper); cursor: pointer; }
+  .idle :is(#tools, #info) { opacity: 0; pointer-events: none; }
+  .idle :is(#tools, #info):has(:focus-visible) { opacity: 1; pointer-events: auto; }
 </style>
 </head>
 <body>
 <main id="stage" aria-label="AFTER THE SIGNAL, a 96 second realtime demo">
   <canvas id="gl"></canvas>
+  <canvas id="gpu" hidden></canvas>
   <canvas id="flat" hidden></canvas>
   <div id="front">
     <button class="go" id="play">PLAY</button>
@@ -48,9 +60,348 @@
     <button id="pause">PAUSE</button>
     <button id="restart">REPLAY</button>
   </div>
+  <div id="tools">
+    <select id="look" aria-label="Look">
+      <option value="classic">CLASSIC</option>
+      <option value="corona">CORONA (WebGPU)</option>
+      <option value="gpu">CLASSIC (WebGPU)</option>
+    </select>
+    <select id="quality" aria-label="Picture quality">
+      <option value="auto">AUTO</option>
+      <option value="full">FULL</option>
+      <option value="fine">DETAIL +</option>
+      <option value="light">LIGHT</option>
+    </select>
+    <button id="infoBtn" aria-pressed="false" aria-controls="info">INFO</button>
+  </div>
+  <div id="info" hidden>
+    <span id="stats"></span>
+    <input id="scrub" type="range" aria-label="Time in seconds" min="0" max="95.5" step="0.1" value="0">
+  </div>
   <p id="msg" role="status"></p>
 </main>
 
+<!-- CORONA: the same scene in WGSL, plus a compute-driven layer of sparks. Only compiled when a WebGPU look is chosen. -->
+<script id="scene" type="text/wgsl">
+@vertex fn vertex(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {
+  let a = array(vec2f(-1,-1),vec2f(3,-1),vec2f(-1,3));
+  return vec4f(a[i],0,1);
+}
+struct Settings {
+ res:vec2f, ps:vec2f, sides:vec2f, style:f32,motion:f32,
+ cam:vec4f, point:vec4f, axisX:vec4f, axisY:vec4f, axisZ:vec4f,
+ t:f32, foc:f32, shift:f32, k:f32,
+ tw:f32, ra:f32, rb:f32, radius:f32,
+ wv:f32, th:f32, strength:f32, hard:f32,
+ polygon:f32, nm:f32, rib:f32, trav:f32,
+ rev:f32, lr:f32, lw:f32, lrot:f32,
+ dis:f32, pt:f32, bg:f32, beat:f32,
+ pk:f32, pkt:f32, line:f32, fan:f32,
+ jit:f32, dust:f32, dz:f32, hor:f32
+}
+@group(0) @binding(0) var<uniform> u:Settings;
+const pi=3.14159265;
+const tau=6.2831853;
+const C=tau/12.;
+const LC=tau/24.;
+const ink=vec3f(.012,.019,.042);
+const ice=vec3f(.36,.78,.95);
+const copper=vec3f(1.,.50,.20);
+const violet=vec3f(.36,.32,.62);
+fn h1(n:f32)->f32 {return fract(sin(n*91.3458)*47453.5453);}
+fn h2(p:vec2f)->vec2f {return fract(sin(vec2f(dot(p,vec2f(127.1,311.7)),dot(p,vec2f(269.5,183.3))))*43758.5453);}
+fn modulo(x:f32,y:f32)->f32 {return x-y*floor(x/y);}
+fn poly(a:f32,n:f32)->f32 {let c=tau/n;return cos(modulo(a+c*.5,c)-c*.5);}
+fn bend(p:vec3f)->vec3f {
+ if abs(u.k)<.004 {return vec3f(p.z*(1.+u.k*p.x),p.x-.5*u.k*p.z*p.z,p.y);}
+ let A=1./abs(u.k);let g=sign(u.k);let kx=A-g*p.x;
+ return vec3f(atan2(p.z,kx)*A,g*(A-length(vec2f(kx,p.z))),p.y);
+}
+fn mask(a:f32,j:f32)->f32 {
+ let n=.5+.25*sin(a*3.+j*2.4)+.25*sin(a*7.-j*1.7+1.);
+ return smoothstep(u.dis-.12,u.dis+.12,n);
+}
+fn strand(v:vec2f,th:f32)->f32{return mix(length(v),(abs(v.x)+abs(v.y))*.7071,u.hard)-th;}
+struct Field { d:f32, id:f32, s:f32, fam:f32 }
+fn field(p:vec3f)->Field {
+ let q=bend(p);let s=q.x;let an=atan2(q.z,q.y);let rad=length(q.yz);
+ var f=Field(1e3,0.,s,0.);
+ if u.strength>.001 {
+   let pr=rad*mix(1.,mix(poly(an,u.sides.x),poly(an,u.sides.y),u.nm),u.polygon);
+   let slope=u.tw*rad/max(.2,1.-u.k*q.y);
+   let cp=inverseSqrt(1.+slope*slope);
+   let w=u.wv*cos(pi*(2.*u.tw*s+u.ra-u.rb)/C);
+   let th=u.th*smoothstep(u.rev,u.rev+3.,s);
+   let a=an+u.tw*s+u.ra;let i=floor(a/C+.5);
+   let b=an-u.tw*s+u.rb;let j=floor(b/C+.5);
+   f=Field(strand(vec2f((a-C*i)*rad*cp,pr-u.radius-w),th),modulo(i,12.),s,0.);
+   let d=strand(vec2f((b-C*j)*rad*cp,pr-u.radius+w),th);
+   if d<f.d {f=Field(d,modulo(j,12.)+20.,s,1.);}
+   if u.rib>.001 {
+     let z=s+u.trav;let n=floor(z/3.+.5);let dz=abs(z-n*3.);
+     let e=vec2f(abs(pr-u.radius-.16)-.055,dz-.05);
+     var r=length(max(e,vec2f(0)))+min(max(e.x,e.y),0.);
+     let turn=(modulo(n,2.)*2.-1.)*u.trav*.12;
+     r=max(r,(cos(an*3.+h1(n)*6.+turn)-mix(-1.2,.55,u.rib))*.22);
+     r=max(r,u.rev+1.5-s);
+     if r<f.d {f=Field(r,n,s,2.);}
+   }
+ }
+ if u.lw>.001 {
+    let a=s*u.k+u.lrot;let j=floor(a/LC+.5);
+    let x=(a-LC*j)*max(.02,1./u.k-q.y);
+    let big=abs(rad-u.lr);let small=abs(rad-u.lr*.58);
+    let l=length(vec2f(x,min(big,small)))-.011*u.lw;
+    if l<f.d { f=Field(l,modulo(j,24.)+select(0.,40.,small<big),an,3.); }
+ }
+ return f;
+}
+fn tint(f:Field)->vec3f {
+ if f.fam>2.5 {return mix(ice,copper,select(.16+.16*sin(f.s),.85,f.id>=40.));}
+ if f.fam>1.5 {return violet;}
+ return mix(mix(ice,copper,.1+.75*(1.-u.hard)),ice,f.fam);
+}
+fn packet(f:Field)->f32 {
+ let x=fract(f.s*u.pk+h1(f.id)*mix(1.,0.,step(.99,1.-u.hard))+f.id*.3333-u.pkt);
+ return smoothstep(.72,.97,x)*(1.-smoothstep(.985,1.,x));
+}
+fn dust(uv:vec2f)->f32 {
+ var sum=0.;
+ for(var i=0;i<5;i++){
+  let z=fract(f32(i)/5.+u.dz);let sc=mix(13.,1.6,z);
+  let g=(uv-u.ps)*sc+f32(i)*17.3+floor(f32(i)/5.+u.dz)*5.1;
+  let r=h2(floor(g));let f=fract(g)-.5-(r-.5)*.7-.1*sin(u.t*.25*u.jit+r.yx*tau);
+  let px=sc*1.5/u.res.y;let sz=.004+.010*r.x*z;let big=px*1.5+sz;
+  let m=(1.-smoothstep(0.,big,length(f)))*step(.45,r.x)*min(1.,pow((sz+sc*.0021)/big,2.));
+  sum+=m*smoothstep(0.,.25,z)*(1.-smoothstep(.75,1.,z))*(.35+.65*r.y);
+ }
+ return sum;
+}
+struct Image { @location(0) color:vec4f, @builtin(frag_depth) depth:f32 }
+@fragment fn scene(@builtin(position) pos:vec4f)->Image {
+ let pixel=vec2f(pos.x,u.res.y-pos.y);
+ let uv=(pixel-.5*u.res)/u.res.y;
+ let rd=mat3x3f(u.axisX.xyz,u.axisY.xyz,u.axisZ.xyz)*normalize(vec3f(uv-vec2f(0.,u.shift),u.foc));
+ let ray=u.point.xyz-u.cam.xyz;let toP=length(ray);let cl=length(cross(rd,ray));let dp=length(uv-u.ps);
+ let bg=ink*(.35+u.bg*(1.+.5*uv.y))+u.bg*mix(vec3f(.010,.030,.052),vec3f(.05,.025,.02),.3)*exp(-dp*2.4);
+ // Starts when the corridor closes into the ring: in the fast corridor this light flashes too hard.
+ let energy=u.style*smoothstep(49.,57.,u.t)*(1.-smoothstep(80.,88.,u.t));
+ let core=u.style*smoothstep(49.,57.,u.t)*(1.-smoothstep(75.,86.,u.t));
+ let ignite=smoothstep(68.,72.6,u.t)*(1.-smoothstep(72.6,76.,u.t));
+ var col=bg;var acc=vec3f(0.);var t=.02+.03*h2(pixel).x;var tHit=1e3;
+ if u.strength+u.lw>.001 {
+   var f:Field;var hit=false;
+   for(var i=0;i<120;i++){
+    f=field(u.cam.xyz+rd*t);
+    var w=u.strength*(.22+1.5*packet(f));
+    if f.fam>2.5 {w=7.*u.lw*mask(f.s,f.id);}
+    else if f.fam>1.5 {w=.22*u.rib*(.4+u.beat);}
+    let st=max(f.d*mix(.8,select(.7,.42,f.d<.5),u.hard),min(.010,.002+.004*t));
+    acc+=tint(f)*w*st*exp(-t*.09)/(1.+f.d*f.d*select(420.,2600.,f.fam>2.5));
+    if f.d<.0012*t && f.fam<2.5 {hit=true;break;}
+    t+=st;
+    if t>26. {break;}
+   }
+   if hit {
+    tHit=t;
+    let p=u.cam.xyz+rd*t;let pk=select(0.,packet(f),f.fam<1.5);let tc=tint(f);
+    let e=vec2f(1.,-1.)*.0016;
+    let n=normalize(e.xyy*field(p+e.xyy).d+e.yyx*field(p+e.yyx).d+e.yxy*field(p+e.yxy).d+e.xxx*field(p+e.xxx).d);
+    let delta=u.point.xyz-p;let l2=dot(delta,delta);let L=normalize(delta);
+    let di=max(dot(n,L),0.);let sp=pow(max(dot(reflect(rd,n),L),0.),24.);
+    let fr=pow(1.-clamp(dot(n,-rd),0.,1.),3.);let key=max(dot(n,normalize(vec3f(-.4,.8,-.35))),0.);
+    var s=tc*(.03+.075*key)+mix(copper,tc,.35)*u.pt*(di*1.5+sp*3.)/(1.+.16*l2)+ice*fr*.30;
+    s+=tc*pk*mix(1.9,1.25,u.hard);
+    if f.fam>1.5 {s=s*1.1+violet*(.10+.30*u.beat)+ice*fr*.25;}
+    if energy>.0001 {
+      let gold=vec3f(1.,.235,.018);
+      let ion=vec3f(.008,.53,1.);
+      let ribbon=select(gold,ion,f.fam>.5);
+      let refl=reflect(rd,n);
+      let light=normalize(vec3f(.25,.85,-.45));
+      let env=pow(max(0.,1.-abs(dot(refl,light)-.30)),34.);
+      let edge=pow(1.-clamp(dot(n,-rd),0.,1.),1.8);
+      let band=pow(.5+.5*cos(f.s*12.56637+f.id*2.7-u.t*4.*u.motion),5.);
+      let phase=fract(f.s*.14-u.t*.34*u.motion+f.id*.126);
+      let comet=smoothstep(.55,.995,phase)*(1.-smoothstep(.97,1.,phase));
+      let glint=pow(max(0.,dot(refl,normalize(vec3f(-.5,.65,.25)))),56.);
+      let base=ribbon*(.025+key*.085+di*.14)+vec3f(.08,.095,.135)*key*key;
+      let mirror=(.27+.73*ribbon)*env*(.7+band)+glint*3.2;
+      let neon=ribbon*(edge*(.5+1.5*band)+pk*(2.5+u.beat)+comet*(.25+3.1*band));
+      let filament=mix(ribbon,vec3f(1.),.24)*sp*2.8;
+      s=mix(s,base+mirror+neon+filament,energy);
+    }
+    col=mix(bg,s,exp(-t*t*.006)*clamp(u.strength*1.3,0.,1.));
+   }
+   let plasma=vec3f(acc.r*1.24,acc.g*.64,acc.b*1.15);
+   col+=mix(acc*1.05,plasma*(.57+.70*ignite),energy);
+   if energy>.0 {
+     let v=uv-u.ps;
+     let rho=length(v);
+     let angle=atan2(v.y,v.x);
+     let phase=u.t*u.motion;
+     let solar=vec3f(1.,.22,.032);
+     let halo=vec3f(.03,.25,1.);
+     let shine=smoothstep(toP-.5,toP+.1,tHit);
+     let haze=exp(-rho*7.)*(.70+.17*cos(angle*8.+phase+rho*11.)+.13*cos(angle*21.-phase*1.25+rho*28.));
+     col+=core*shine*(solar*.32+halo*.24)*haze;
+     let streak=exp(-abs(v.y)*580.)+.15*exp(-abs(v.y)*100.);
+     col+=core*vec3f(1.,.37,.1)*streak*exp(-abs(v.x)*6.)*(.46+ignite)*(.25+.75*shine);
+     let wave=(u.t-71.5)*.28;
+     let shell=abs(rho-wave+.008*cos(angle*6.+phase));
+     col+=core*ignite*(halo+solar*.6)*exp(-shell*115.)*.48*u.motion;
+   }
+ }
+ if u.line>.001 {
+    let v=uv-u.ps;
+    let c1=floor(v.x*9.+floor(u.t*2.)*.37*u.jit);let c2=floor(v.x*31.);
+    let tear=(h1(c1+floor(u.t*2.*u.jit)*13.)-.5)*step(.5,h1(c1*3.1))+.35*(h1(c2*1.7)-.5);
+    let y=tear*.11*u.line*smoothstep(.03,.5,abs(v.x))*(.25+.75*u.beat)*(1.-u.fan);
+    let reach=1.-smoothstep(u.line*.5,u.line*1.25,abs(v.x));
+    var a=0.;
+    for(var i=0;i<6;i++){
+      let r=f32(i)*pi/6.*u.fan;
+      a+=.0011/(abs(sin(r)*v.x+cos(r)*v.y-y)+.0011)*select(u.fan,1.,i==0);
+    }
+    col+=mix(ice,copper,exp(-dp*5.))*a*reach*u.line*.55*(1.-.85*u.fan*u.fan);
+ }
+ if u.hor>.001 {
+    let v=uv-u.ps+vec2f(0.,.055);let f=exp(-v.x*v.x*2.6);
+    col+=mix(ice*.45,copper,f)*(.0016/(abs(v.y)+.0022))*f*u.hor*.75;
+    if v.y<0. {
+      let rip=.5+.5*sin(130.*log(.02-v.y)+2.*sin(u.t*.6*u.jit+v.x*14.));
+      col+=copper*exp(v.y*9.)*exp(-abs(v.x)/(.012-v.y*.16))*rip*.30*u.hor;
+      col*=mix(1.,.82,u.hor);
+    }
+ }
+ col+=dust(uv)*u.dust*(ice*.09+mix(ice,copper,.8)*.05*u.pt/(dp*dp+.045));
+ let occ=smoothstep(toP-.6,toP+.1,tHit);
+ let sz=cl/toP*u.foc;
+ col+=mix(.25,1.,occ)*u.pt*(vec3f(1.,.72,.45)*.00016/(sz*sz+.00012)+copper*.0052/(sz+.035)*exp(-sz*2.2));
+ return Image(vec4f(min(col,vec3f(12.)),1.), min(1.,tHit/40.));
+}
+
+</script>
+<script id="post" type="text/wgsl">
+@vertex fn vertex(@builtin(vertex_index) i:u32)->@builtin(position) vec4f {
+  let a = array(vec2f(-1,-1),vec2f(3,-1),vec2f(-1,3));
+  return vec4f(a[i],0,1);
+}
+struct Params { res:vec2f, delta:vec2f, t:f32, title:f32, ty:f32, fade:f32 }
+@group(0) @binding(0) var<uniform> u:Params;
+@group(0) @binding(1) var s:sampler;
+@group(0) @binding(2) var src:texture_2d<f32>;
+@group(0) @binding(3) var glow:texture_2d<f32>;
+@group(0) @binding(4) var haze:texture_2d<f32>;
+@group(0) @binding(5) var letters:texture_2d<f32>;
+@fragment fn blur(@builtin(position) pos:vec4f)->@location(0) vec4f {
+ let uv=pos.xy/u.res;
+ var c=vec3f(0.);var w=0.;
+ for(var i=-6;i<=6;i++){
+   let g=exp(-f32(i*i)*.075);
+   let v=textureSampleLevel(src,s,uv+u.delta*f32(i),0.).rgb;
+   c+=g*v*mix(1.,smoothstep(.12,.9,max(v.r,max(v.g,v.b))),u.t);
+   w+=g;
+ }
+ return vec4f(c/w,1.);
+}
+fn hash(p:vec2f)->f32 {
+ var a=fract(p.xyx*.1031);a+=dot(a,a.yzx+33.33);
+ return fract((a.x+a.y)*a.z);
+}
+@fragment fn finish(@builtin(position) pos:vec4f)->@location(0) vec4f {
+ let p=pos.xy/u.res;let c=p-.5;
+ let d=c*dot(c,c)*.0035;
+ var x=vec3f(textureSample(src,s,p+d).r,textureSample(src,s,p).g,textureSample(src,s,p-d).b);
+ x+=textureSample(glow,s,p).rgb*.42+textureSample(haze,s,p).rgb*.55;
+ x*=1.-1.05*dot(c,c);
+ x+=vec3f(.92,.86,.80)*textureSample(letters,s,p+vec2f(0.,u.ty)).r*u.title;
+ x=pow(max(1.-exp(-x*1.25),vec3f(0.)),vec3f(.90))*u.fade;
+ let pixel=vec2f(pos.x,u.res.y-pos.y);
+ let g=hash(pixel+fract(u.t*7.13)*911.)+hash(pixel.yx+fract(u.t*3.7)*577.)-1.;
+ return vec4f(x+g*(.010+.014*x),1.);
+}
+
+</script>
+<script id="sparks" type="text/wgsl">
+struct Settings {
+ res:vec2f, ps:vec2f, sides:vec2f, style:f32, motion:f32,
+ cam:vec4f, point:vec4f, axisX:vec4f, axisY:vec4f, axisZ:vec4f,
+ t:f32, foc:f32, shift:f32, k:f32,
+ tw:f32, ra:f32, rb:f32, radius:f32,
+ wv:f32, th:f32, strength:f32, hard:f32,
+ polygon:f32, nm:f32, rib:f32, trav:f32,
+ rev:f32, lr:f32, lw:f32, lrot:f32,
+ dis:f32, pt:f32, bg:f32, beat:f32,
+ pk:f32, pkt:f32, line:f32, fan:f32,
+ jit:f32, dust:f32, dz:f32, hor:f32
+}
+struct Spark { position:vec4f, axis:vec4f, rgb:vec4f }
+@group(0) @binding(0) var<uniform> u:Settings;
+@group(0) @binding(1) var<storage,read_write> outSparks:array<Spark>;
+const tau=6.28318530718;
+fn rnd(n:u32)->f32{
+ var a=n*747796405u+2891336453u;
+ a=((a>>((a>>28u)+4u))^a)*277803737u;
+ return f32((a>>22u)^a)/4294967296.;
+}
+fn path(id:u32,at:f32)->vec3f{
+ let i=id*9u;
+ let h=rnd(i+1u);let j=rnd(i+2u);let k=rnd(i+3u);let g=rnd(i+4u);
+ let turn=f32(id%9u)/9.*tau;
+ let now=(at-58.)*u.motion;
+ let wind=select(-1.,1.,id%3u==0u);
+ let burst=smoothstep(70.8+1.6*j,76.+g*3.,at);
+ let a=h*tau+wind*now*(.15+.09*j)+burst*(.55+j)*wind;
+ let r1=2.2+burst*(1.9+g*6.);
+ let tube=a*3.+turn+now*.42+sin(a*4.+now*.5)*.24;
+ let radius=u.radius+.07+pow(j,4.)*1.35+.07*sin(8.*a+turn+now)+burst*(1.6+3.*k);
+ let r=r1+radius*cos(tube)+.055*g;
+ return vec3f(2.2+r*cos(a),radius*sin(tube)+.042*k+(g-.5)*burst*6.,r*sin(a));
+}
+fn project(p:vec3f)->vec3f{
+ let r=p-u.cam.xyz;let z=dot(r,u.axisZ.xyz);
+ let xy=vec2f(dot(r,u.axisX.xyz),dot(r,u.axisY.xyz))*u.foc/max(.01,z)+vec2f(0.,u.shift);
+ return vec3f(xy,length(r)*sign(z));
+}
+@compute @workgroup_size(64)
+fn simulate(@builtin(global_invocation_id) index:vec3u){
+ let id=index.x;let i=id*9u;let t=u.t;
+ let p=project(path(id,t));let q=project(path(id,t-.024));
+ let mass=rnd(i+5u);let hot=pow(mass,14.);
+ let v=p.xy-q.xy;let d=normalize(v+vec2f(.00001,.00001));
+ let age=smoothstep(51.,58.,t)*(1.-smoothstep(76.,84.,t));
+ let flake=pow(.5+.5*cos(t*3.*u.motion+rnd(i+6u)*tau),4.);
+ let alpha=age*(.13+.87*flake)*(.24+1.4*hot)*(.8+.55*u.beat);
+ let hue=select(vec3f(.04,.67,1.),vec3f(1.,.28,.032),id%3u==0u);
+ let rgb=mix(hue,vec3f(1.,.91,.73),hot*.26);
+ let r=max(.8/u.res.y,(.0006+.002*hot)*7./max(3.,p.z));
+ outSparks[id]=Spark(vec4f(p,r),vec4f(d,min(.025,length(v))*(.45+.7*hot),0.),vec4f(rgb,alpha));
+}
+@group(0) @binding(2) var<storage,read> particles:array<Spark>;
+struct VertexOut {
+ @builtin(position) pos:vec4f,
+ @location(0) uv:vec2f,
+ @location(1) color:vec4f,
+ @location(2) stretch:f32
+}
+@vertex fn stars(@builtin(vertex_index) vi:u32,@builtin(instance_index) id:u32)->VertexOut{
+ let star=particles[id];
+ let a=array(vec2f(-1,-1),vec2f(1,-1),vec2f(1,1),vec2f(-1,-1),vec2f(1,1),vec2f(-1,1));
+ let d=star.axis.xy;let r=star.position.w;let stretch=star.axis.z/r;
+ let uv=a[vi]*vec2f(2.+stretch,2.);
+ let center=star.position.xy-d*star.axis.z;
+ let xy=center+r*(uv.x*d+uv.y*vec2f(-d.y,d.x));
+ let pos=vec4f(xy*2.*vec2f(u.res.y/u.res.x,1.),star.position.z/40.,1.);
+ return VertexOut(pos,uv,star.rgb,stretch);
+}
+@fragment fn flare(v:VertexOut)->@location(0) vec4f {
+ let d=vec2f(max(abs(v.uv.x)-v.stretch,0.),v.uv.y);
+ let fall=exp(-dot(d,d)*1.8)*mix(.25,1.,smoothstep(-v.stretch-.01,v.stretch+.01,v.uv.x));
+ return vec4f(v.color.rgb*v.color.a*fall,0.);
+}
+
+</script>
 <script id="fs-scene" type="x-shader/x-fragment">#version 300 es
 precision highp float;
 // One object for the whole demo: a tube of strands, bent by a single curvature K.
@@ -258,7 +609,7 @@ void main(){
 // Live graphics, offline soundtrack. No network.
 const $ = (id) => document.getElementById(id);
 const END = 96, BEAT = .5, BAR = 2, TAU = Math.PI * 2;
-const stage = $("stage"), glc = $("gl"), flat = $("flat");
+const stage = $("stage"), glc = $("gl"), gpuCanvas = $("gpu"), flat = $("flat");
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const mix = (a, b, k) => a + (b - a) * k;
 const ss = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -278,9 +629,10 @@ function since(list, t) { let lo = 0, hi = list.length; while (lo < hi) { const 
 const track = new Audio();
 track.preload = "auto";
 track.src = "soundtrack.m4a";
-let state="front", sound=true, serial=0, seekTarget=null;
-const say = (s) => { $("msg").textContent=s; };
+let state="front", sound=true, serial=0, seekTarget=null, frozen=null;
+let sayTimer = 0; const say = (s, ms = 0) => { clearTimeout(sayTimer); $("msg").textContent=s; if (ms) sayTimer = setTimeout(say, ms, ""); };
 function now() {
+  if (frozen!==null) return frozen;
   if (state==="front") return 0;
   if (state==="end") return END;
   return clamp(seekTarget ?? track.currentTime,0,END);
@@ -292,12 +644,12 @@ function cue(t) {
 }
 track.addEventListener("loadedmetadata",()=>{if(seekTarget!==null)cue(seekTarget);});
 function playTrack() {
-  const request=++serial;
+  const request=++serial; frozen=null;
   track.muted=!sound;
   state="playing";show();poke();
   track.play().catch(()=>{if(request!==serial)return;state="paused";show();say("Playback unavailable. Tap RESUME.");});
 }
-function start(t=0) { cue(t);playTrack(); }
+function start(t=0) { setQuality();cue(t);playTrack(); }
 function pause(on) {
   if(on&&state==="playing"){serial++;track.pause();state="paused";show();}
   else if(!on&&state==="paused")playTrack();
@@ -321,9 +673,10 @@ for (const b of document.querySelectorAll("button")) b.addEventListener("click",
 addEventListener("pointermove", poke); addEventListener("pointerdown", poke);
 addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target.matches?.("select, input")) return;
   const k = e.key.toLowerCase(), live = state === "playing" || state === "paused";
   if (k === " " && live && e.target.tagName !== "BUTTON") { e.preventDefault(); pause(state === "playing"); }
-  else if (k === "m") setSound(!sound); else if (k === "c") setCalm(!calm); else if (k === "r" && state !== "front") start(0);
+  else if (k === "m") setSound(!sound); else if (k === "c") setCalm(!calm); else if (k === "i") setInfo($("info").hidden); else if (k === "r" && state !== "front") start(0);
   else if (k === "f") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {}); }
   else if ((k === "arrowleft" || k === "arrowright") && state === "playing") cue(clamp(now() + (k === "arrowleft" ? -4 : 4), 0, END - .5));
   else return;
@@ -379,8 +732,12 @@ function direct(t, aspect) { // everything that moves, as a pure function of tim
   // camera: inside the tube, out through its wall, back in, then in orbit
   const C = [RING, 0, 0], sway = m * .12;
   const inside = tube(c, 0, kf(t, [31, 0, 34.8, -2.7, 37.5, -2.5, 41.5, 0]) + sway * Math.sin(t * .5), kf(t, [31, 0, 35, .9, 38, .7, 42, 0]) + sway * Math.cos(t * .37));
-  const az = kf(t, [48, -2.45, 60, -1.75, 72, -.95, 84, -.55, 96, -.45]), el = kf(t, [48, .3, 57, .62, 65, .95, 73, .36, 84, .06, 96, .04]);
+  const az = kf(t, [48, -2.45, 60, -1.75, 72, -.95, 84, -.55, 96, -.45]); let el = kf(t, [48, .3, 57, .62, 65, .95, 73, .36, 84, .06, 96, .04]);
   let di = kf(t, [48, 6.2, 58, 6.6, 67, 5.0, 73.5, 7.4, 86, 9.5, 96, 10]);
+  if (corona && R.kind === "webgpu") { // CORONA stands further back and higher, to give the sparks room
+    di *= 1 + .48 * ss(49, 56, t) * (1 - ss(76, 84, t));
+    el += .155 * ss(52, 59, t) * (1 - ss(71, 79, t));
+  }
   di *= Math.max(1, 1.45 / aspect);
   const orbit = [C[0] + di * Math.cos(el) * Math.cos(az), di * Math.sin(el), di * Math.cos(el) * Math.sin(az)];
   const out = ss(46.5, 53, t), cam = p.uCam = lerp3(inside, orbit, out);
@@ -417,7 +774,7 @@ function drawTitle(g, W, H) {
 }
 
 /* --------------------------------------------------------------- renderers */
-let W = 0, H = 0, quality = 1, R = null;
+let W = 0, H = 0, quality = 1, R = null, corona = false;
 const VS = "#version 300 es\nvoid main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p*2. - 1., 0., 1.); }";
 function makeGL() {
   const gl = glc.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "high-performance" });
@@ -447,7 +804,7 @@ function makeGL() {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
   return {
-    kind: "webgl2", gl,
+    kind: "webgl2", gl, get dims() { return [A.w, A.h, hdr ? "16F" : "8-bit"]; },
     resize() { glc.width = W; glc.height = H; tc.width = W; tc.height = H; drawTitle(tc.getContext("2d"), W, H); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc); },
     draw(t, p) {
       if (gl.isContextLost()) return;
@@ -481,46 +838,206 @@ function makeFlat() { // no WebGL2: the same choreography as line art
     },
   };
 }
-function pick() {
-  try { R = makeGL(); } catch (e) { console.warn("WebGL2 path failed, using line art:", e.message); R = null; }
-  if (!R) R = makeFlat();
-  glc.hidden = R.kind !== "webgl2"; flat.hidden = !glc.hidden; if (!flat.hidden) say("no WebGL2 here: line-art version");
-  layout();
+async function makeGPU(){
+ if(!navigator.gpu)throw Error('not available in this browser');
+ const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'});
+ if(!adapter)throw Error('no graphics adapter');
+ const dev=await adapter.requestDevice();
+ const ctx=gpuCanvas.getContext('webgpu'), format=navigator.gpu.getPreferredCanvasFormat();
+ let stopped=false, inflight=0; // at most two frames queued, so a slow GPU drops frames instead of falling behind
+ function lost(msg){
+   if(stopped)return;
+   stopped=true;
+   dev.destroy();
+   gpuLost(msg);
+ }
+ dev.lost.then(()=>lost('the graphics device was lost'));
+ dev.onuncapturederror=e=>{console.warn(e.error);lost('it stopped with an error')};
+ try{
+ if(!ctx)throw Error('no canvas context');
+ ctx.configure({device:dev,format,alphaMode:'opaque'});
+ const shader=async id=>{
+   const module=dev.createShaderModule({code:$(id).textContent});
+   const info=await module.getCompilationInfo();
+   const errors=info.messages.filter(x=>x.type==='error');
+   if(errors.length)throw Error(errors.map(x=>x.lineNum+' '+x.message).join(' / '));
+   return module;
+ };
+ const [scene,post,sparks]=await Promise.all(['scene','post','sparks'].map(shader));
+ const pipeline=(module,entryPoint,format='rgba16float')=>dev.createRenderPipelineAsync({
+  layout:'auto',depthStencil:module===scene?{format:'depth24plus',depthWriteEnabled:true,depthCompare:'always'}:undefined,vertex:{module,entryPoint:'vertex'},fragment:{module,entryPoint,targets:[{format}]}});
+ const [world,blur,finish]=await Promise.all([pipeline(scene,'scene'),pipeline(post,'blur'),pipeline(post,'finish',format)]);
+ if(stopped)throw Error('it stopped with an error');
+ const compute=await dev.createComputePipelineAsync({layout:'auto',compute:{module:sparks,entryPoint:'simulate'}});
+ const add={operation:'add',srcFactor:'one',dstFactor:'one'};
+ const stars=await dev.createRenderPipelineAsync({layout:'auto',vertex:{module:sparks,entryPoint:'stars'},
+  depthStencil:{format:'depth24plus',depthWriteEnabled:false,depthCompare:'less'},
+  fragment:{module:sparks,entryPoint:'flare',targets:[{format:'rgba16float',blend:{color:add,alpha:add}}]}});
+ const sampler=dev.createSampler({magFilter:'linear',minFilter:'linear'});
+ const buffer=size=>dev.createBuffer({size,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
+ const uniforms=buffer(240), last=buffer(32), kernels=Array.from({length:4},()=>buffer(32));
+ const group=(pipe,resources)=>dev.createBindGroup({layout:pipe.getBindGroupLayout(0),entries:resources.map((resource,binding)=>({binding,resource}))});
+ const n=24576, particles=dev.createBuffer({size:48*n,usage:GPUBufferUsage.STORAGE});
+ const computeGroup=group(compute,[{buffer:uniforms},{buffer:particles}]);
+ const starGroup=dev.createBindGroup({layout:stars.getBindGroupLayout(0),entries:[
+   {binding:0,resource:{buffer:uniforms}},{binding:2,resource:{buffer:particles}}]});
+ let depth;
+ const sceneGroup=group(world,[{buffer:uniforms}]);
+ const tex=(w,h,fmt='rgba16float')=>dev.createTexture({size:[w,h],format:fmt,
+  usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST});
+ let textures=[], passes=[], a, title, screen, width=0,height=0,sw=0,sh=0;
+ const round=n=>Math.max(2,Math.round(n));
+ function allocate(){
+  const w=round(W*quality),h=round(H*quality);
+  if(width===W&&height===H&&sw===w&&sh===h)return;
+  if(width!==W||height!==H){
+   width=gpuCanvas.width=W;height=gpuCanvas.height=H;
+   for(const t of textures)t.destroy();
+   textures=[4,4,12,12].map(d=>tex(round(W/d),round(H/d)));
+   title?.destroy();title=tex(W,H,'rgba8unorm');
+   const tc=document.createElement('canvas');tc.width=W;tc.height=H;
+   const tcx=tc.getContext('2d');drawTitle(tcx,W,H);
+   dev.queue.writeTexture({texture:title},tcx.getImageData(0,0,W,H).data,{bytesPerRow:4*W},[W,H]);
+  }
+  depth?.destroy();depth=dev.createTexture({size:[w,h],format:'depth24plus',usage:GPUTextureUsage.RENDER_ATTACHMENT});
+  a?.destroy();a=tex(w,h);sw=w;sh=h;
+  const views=[a,...textures].map(t=>t.createView());
+  passes=textures.map((t,i)=>{
+   const dx=i%2===0 ? 1/t.width : 0,dy=i%2 ? 1/t.height : 0;
+   dev.queue.writeBuffer(kernels[i],0,new Float32Array([t.width,t.height,dx,dy,i===0?1:0,0,0,0]));
+   return [blur,group(blur,[{buffer:kernels[i]},sampler,views[i]]),views[i+1]];
+  });
+  passes.unshift([world,sceneGroup,views[0]]);
+  screen=group(finish,[{buffer:last},sampler,views[0],views[2],views[4],title.createView()]);
+ }
+ const order='Foc Shift K Tw Ra Rb R Wv Th Str Hard Poly Nm Rib Trav Rev Lr Lw Lrot Dis Pt Bg Beat Pk PkT Line Fan Jit Dust Dz Hor'.split(' ').map(k=>'u'+k);
+ return {kind:'webgpu',get stopped(){return stopped},get busy(){return inflight>1},get dims(){return [sw,sh,'16F']},resize:allocate,ready:()=>dev.queue.onSubmittedWorkDone(),
+  draw(t,p){
+   if(stopped)return;
+   try{
+    allocate();
+    const m=p.uM;
+    const packet=new Float32Array([sw,sh,...p.uPs,...p.uN,corona?1:0,calm?.24:1,...p.uCam,0,...p.uP,0,
+       ...m.slice(0,3),0,...m.slice(3,6),0,...m.slice(6,9),0,t,...order.map(k=>p[k])]);
+    dev.queue.writeBuffer(uniforms,0,packet);
+    dev.queue.writeBuffer(last,0,new Float32Array([W,H,0,0,t,p.uTitle,p.uTy||0,p.uFade]));
+    const enc=dev.createCommandEncoder();
+    const active=corona&&t>=51&&t<84;
+    if(active) {
+      const job=enc.beginComputePass(); job.setPipeline(compute); job.setBindGroup(0,computeGroup);
+      job.dispatchWorkgroups(n/64);job.end();
+    }
+    const run=(pipeline,bind,view)=>{
+      const pass=enc.beginRenderPass({depthStencilAttachment:pipeline===world?{
+       view:depth.createView(),depthLoadOp:'clear',depthClearValue:1,depthStoreOp:'discard'}:undefined,colorAttachments:[{view,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]});
+      pass.setPipeline(pipeline);pass.setBindGroup(0,bind);pass.draw(3);
+      if(active&&pipeline===world){pass.setPipeline(stars);pass.setBindGroup(0,starGroup);pass.draw(6,n)}
+      pass.end();
+    };
+    for(const args of passes)run(...args);
+    run(finish,screen,ctx.getCurrentTexture().createView());
+    dev.queue.submit([enc.finish()]);
+    inflight++;const done=()=>{inflight--};dev.queue.onSubmittedWorkDone().then(done,done);
+   }catch(e){console.warn(e);lost('it stopped with an error');}
+  }};
+ }catch(e){stopped=true;dev.destroy();throw e;}
+}
+
+// Classic is the default and runs on WebGL2. The WebGPU looks are opt-in: nothing of them is compiled until one is chosen.
+let gl = null, gpu = null, line = null, loading = null;
+const look = $("look"), preset = $("quality");
+function use(r) {
+  R = r; corona = r === gpu && look.value === "corona";
+  glc.hidden = r !== gl; gpuCanvas.hidden = r !== gpu; flat.hidden = r !== line;
+  setQuality(); layout();
+}
+const fallback = () => gl || (line ||= makeFlat());
+function gpuLost(why) { // any WebGPU trouble ends here: same moment, same sound, the classic picture
+  const active = R === gpu; gpu = null; look.value = "classic";
+  if (active) use(fallback());
+  say("WebGPU: " + why + ". Showing the classic look.", 8000);
+}
+async function setLook() {
+  if (look.value === "classic") { say(""); use(fallback()); return; }
+  if (!gpu) {
+    say("Preparing WebGPU...");
+    try { const made = await (loading ||= makeGPU()); if (!made.stopped) gpu = made; }
+    catch (e) { console.warn("WebGPU path failed:", e.message); if (look.value !== "classic") gpuLost(e.message.split("\n")[0].slice(0, 90)); return; }
+    finally { loading = null; }
+    if (!gpu || look.value === "classic") return; // lost, or the viewer changed their mind while it compiled
+  }
+  say(""); use(gpu);
+}
+function pickGL() {
+  try { gl = makeGL(); } catch (e) { console.warn("WebGL2 path failed, using line art:", e.message); gl = null; }
+  if (R && R === gpu) return;
+  use(fallback()); if (!gl) say("no WebGL2 here: line-art version");
 }
 function layout() { // 16:9 stage with letterbox; portrait screens get up to 4:5
   const vw = innerWidth, vh = innerHeight, a = clamp(vw / vh, .8, 16 / 9), w = Math.min(vw, vh * a), h = w / a;
   Object.assign(stage.style, { width: w + "px", height: h + "px", left: (vw - w) / 2 + "px", top: (vh - h) / 2 + "px" });
   const s = Math.min(devicePixelRatio || 1, 1.5, 1080 / h); W = Math.max(2, Math.round(w * s)); H = Math.max(2, Math.round(h * s)); R.resize();
 }
-glc.addEventListener("webglcontextlost", (e) => e.preventDefault());
-glc.addEventListener("webglcontextrestored", pick);
+glc.addEventListener("webglcontextlost", (e) => { e.preventDefault(); const active = R === gl; gl = null; if (active) use(fallback()); });
+glc.addEventListener("webglcontextrestored", () => { pickGL(); if (gl) say(""); });
 addEventListener("resize", layout);
 
-// Slow machine? Drop the scene resolution in steps. The title and the grain stay sharp.
-let last = 0, slow = 0, count = 0, before = 0;
+// AUTO: drop the scene resolution in steps when frames are late, and bring it back when there is room again.
+// It looks at the slowest quarter of 24 frames, so a single hiccup changes nothing. The title and the grain stay sharp.
+let last = 0, gaps = [], trial = null, hold = 0, good = 0, patience = 5, pace = 0, held = 0;
+function setQuality() {
+  quality = preset.value === "light" ? .5 : preset.value === "fine" ? Math.min(1.5, Math.sqrt(3.2e6 / Math.max(1, W * H))) : 1;
+  gaps = []; trial = null; hold = good = last = 0; patience = 5;
+}
 function adapt(ts) {
   const d = ts - last; last = ts; if (state !== "playing" || d > 1000 || d <= 0) return;
-  slow += d; if (++count < 24) return; const avg = slow / count; slow = count = 0;
-  if (avg > 21 && quality > .36 && (!before || avg < before * .96 || avg > 40)) { before = avg; quality = Math.max(.35, quality * .8); }
+  gaps.push(d); if (gaps.length < 24) return;
+  pace = gaps.sort((a, b) => a - b)[17]; gaps = [];
+  if (preset.value !== "auto" || R === line) return;
+  if (hold) hold = pace > held * 1.3 ? 0 : hold - 1;
+  if (pace > 24) {
+    good = 0;
+    if (trial && pace < trial.pace * .96) trial = null;      // the last step helped: carry on from here
+    if (trial && trial.steps > 1) { quality = trial.from; trial = null; hold = 40; held = pace; } // two steps and no gain: capped at 30 fps, so keep the detail
+    else if (!hold && quality > .45) { trial ||= { pace, from: quality, steps: 0 }; trial.steps++; quality = Math.max(.45, quality * .8); patience = Math.min(40, patience * 1.5); }
+  } else {
+    trial = null;
+    if (pace < 18.5 && quality < 1) { if (++good >= patience) { good = 0; quality = Math.min(1, quality + .1); } } else good = 0;
+  }
 }
 function paint(t) {
   const p = direct(t, W / H);
   if (state === "front") { p.uTitle = .9; p.uFade = 1; p.uPt = .3; p.uTy = W / H > 1.2 ? .40 : .48; p.uPs = [p.uPs[0], p.uPs[1] + .04]; p.uShift += .04; }
   R.draw(t, p);
 }
-let frames = 0, frontDrawn = "";
-function loop(ts) {
-  requestAnimationFrame(loop); adapt(ts);
-  const t = now(); if (t >= END && state === "playing") { state = "end"; show(); }
-  const key = state + W + "x" + H + R.kind; if (state !== "playing" && key === frontDrawn) return; // still pictures cost nothing
-  frontDrawn = state === "playing" ? "" : key; paint(t); frames++;
+let frames = 0, drawn = "", told = 0;
+function tell(ts) {
+  if ($("info").hidden || ts - told < 250) return; told = ts;
+  const [w, h, f] = R.dims || [W, H, "2D"];
+  $("stats").textContent = R.kind + (corona ? " corona" : "") + " " + w + "x" + h + " " + f + " | scale " + Math.round((R === line ? 1 : quality) * 100) + "% | " + (pace ? pace.toFixed(1) + " ms" : "-") + " | " + now().toFixed(1) + " s";
+  if (document.activeElement !== $("scrub")) $("scrub").value = now();
 }
-pick(); show(); requestAnimationFrame(loop);
+function setInfo(on) { $("info").hidden = !on; $("infoBtn").setAttribute("aria-pressed", on); told = 0; }
+function loop(ts) {
+  requestAnimationFrame(loop); tell(ts);
+  const t = now(); if (t >= END && state === "playing") { state = "end"; show(); }
+  if (R.busy) return; // the GPU is still on the last frames
+  adapt(ts);
+  const key = [state, W, H, R.kind, corona, calm, quality, t].join(); if (state !== "playing" && key === drawn) return; // still pictures cost nothing
+  drawn = state === "playing" ? "" : key; paint(t); frames++;
+}
+look.onchange = () => { look.blur(); setLook(); poke(); };
+preset.onchange = () => { preset.blur(); setQuality(); poke(); };
+$("infoBtn").onclick = () => setInfo($("info").hidden);
+$("scrub").oninput = (e) => { if (state === "playing" || state === "paused") cue(+e.target.value); poke(); };
+$("scrub").onchange = (e) => e.target.blur();
+pickGL(); show(); requestAnimationFrame(loop);
 
 window.AFTER = {
  get time(){return now()},get state(){return state}, get frames(){return frames},get kind(){return R.kind},
+ get corona(){return corona},get scale(){return quality},get dims(){return R.dims||[W,H,"2D"]},
  get audio(){return track.paused ? "paused":"running"},cue,
- still(t,q=1){ serial++;track.pause();state="still";show();quality=q;frontDrawn="still"+W+"x"+H+R.kind;paint(t); }
+ still(t,q=1){ serial++;track.pause();state="still";frozen=t;show();quality=q; }
 };
 </script>
 </body>

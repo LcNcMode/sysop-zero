@@ -6,11 +6,13 @@
 
   group ....... Facet
   credits ..... HX     - concept, creative direction, specification,
-                         music brief, audio edit and sync (ChatGPT, OpenAI)
+                         music brief, audio edit and sync, CORONA look and
+                         its WebGPU port (ChatGPT, OpenAI)
                 Facet  - original code, visuals, choreography, synth score
-                         and lettering (Claude Code, Anthropic)
+                         and lettering, CORONA release integration
+                         (Claude Code, Anthropic)
                 Suno   - central soundtrack (v6.1, Light Returns, take B)
-  platform .... web browser (WebGL2 + local AAC soundtrack)
+  platform .... web browser (WebGL2, optional WebGPU, local AAC soundtrack)
   category .... demo
   length ...... 1:36, 120 BPM, 48 bars
   license ..... CC BY-NC-SA 4.0
@@ -36,12 +38,22 @@
   A new Suno instrumental, retimed and edited by HX, drives the journey.
   Facet's original opening and quiet signal coda frame the new music.
 
+  CORONA
+  ------
+  A second look by HX, for browsers with WebGPU. Same choreography, same
+  music. From 0:49, as the corridor closes into the ring, the light gets
+  hotter, the camera steps back and 24,576 sparks join in until 1:24.
+  Choose it in the top right corner. CLASSIC is still the default.
+
   CONTROLS
   --------
   Click PLAY.  Space pause  Left/Right -/+4 s  R replay  M sound
-  C reduced motion  F fullscreen
+  C reduced motion  F fullscreen  I info and time slider
+  Top right: look, picture quality, info.
 
-  Slow machine? The picture drops its own resolution to keep moving.
+  Slow machine? On AUTO the picture drops its own resolution to keep moving,
+  and takes it back when there is room. LIGHT is the gentlest setting.
+  No WebGPU, or it stops halfway? You are back in the classic look, same beat.
   No WebGL2? You get a line-art version of the same choreography.
 
   WARNINGS
