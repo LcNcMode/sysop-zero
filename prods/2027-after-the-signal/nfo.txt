@@ -41,9 +41,12 @@
   CORONA
   ------
   A second look by HX, for browsers with WebGPU. Same choreography, same
-  music. From 0:49, as the corridor closes into the ring, the light gets
-  hotter, the camera steps back and 24,576 sparks join in until 1:24.
-  Choose it in the top right corner. CLASSIC is still the default.
+  music. From 0:48, as the corridor closes into the ring, the light gets
+  hotter, the camera steps back and a cloud of sparks is pulled into it.
+  They have weight and memory: every kick throws them, they find their way
+  back, and at 1:11 the ring lets them go. 16,384 to 65,536 of them,
+  depending on the picture quality. Choose WEBGL or WEBGPU on the start
+  screen. CLASSIC (WebGL) is still the default.
 
   CONTROLS
   --------
