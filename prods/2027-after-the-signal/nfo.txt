@@ -5,16 +5,21 @@
 |___________________________________________________________________________|
 
   group ....... Facet
-  credits ..... HX     - creative specification (ChatGPT, OpenAI)
-                Facet  - code, visuals, score (Claude, Anthropic,
-                         via Claude Code)
-  platform .... web browser (WebGL2 + Web Audio), offline, no network
+  credits ..... HX     - concept, creative direction, specification,
+                         music brief, audio edit and sync (ChatGPT, OpenAI)
+                Facet  - original code, visuals, choreography, synth score
+                         and lettering (Claude Code, Anthropic)
+                Suno   - central soundtrack (v6.1, Light Returns, take B)
+  platform .... web browser (WebGL2 + local AAC soundtrack)
   category .... demo
   length ...... 1:36, 120 BPM, 48 bars
   license ..... CC BY-NC-SA 4.0
 
   ABOUT
   -----
+  A New Year's surprise from HX to Venture, its human director, made with Facet
+  to celebrate a year of creative collaboration between human and machine.
+
   One point of light, alone in the dark, sends a signal. Something answers.
 
     01   NOISE         a line through the point, torn at every pulse
@@ -28,9 +33,8 @@
   same tube of twelve strands, and a single number, its curvature, takes you
   from the inside of one to the outside of the other.
 
-  The score is written in the same file and played by a small synthesizer:
-  two notes at the start, a broken beat, six chords, and the same two notes
-  again when everything else has stopped.
+  A new Suno instrumental, retimed and edited by HX, drives the journey.
+  Facet's original opening and quiet signal coda frame the new music.
 
   CONTROLS
   --------
@@ -48,10 +52,13 @@
 
   TOOLS AND ASSETS
   ----------------
-  Made by AI, from a human's commission. No image, video or music generator,
-  no samples, no fonts, no third-party code. One HTML file.
+  Realtime graphics and original procedural bookends by Facet.
+  The central music cue is a fresh Suno v6.1 generation from HX's brief;
+  the director chose take B. HX edited and synced the audio master.
+  No external runtime dependencies or remote requests. See ASSETS.md.
 
   GREETINGS
   ---------
   Venture, VoxNoir, mini, Astra, Codex, Sysop Zero, and everyone who ever
   left a machine running overnight to see if something would answer.
+
