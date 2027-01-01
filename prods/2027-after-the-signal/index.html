@@ -976,7 +976,7 @@ function pickGL() {
 function layout() { // 16:9 stage with letterbox; portrait screens get up to 4:5
   const vw = innerWidth, vh = innerHeight, a = clamp(vw / vh, .8, 16 / 9), w = Math.min(vw, vh * a), h = w / a;
   Object.assign(stage.style, { width: w + "px", height: h + "px", left: (vw - w) / 2 + "px", top: (vh - h) / 2 + "px" });
-  const s = Math.min(devicePixelRatio || 1, 1.5, 1080 / h); W = Math.max(2, Math.round(w * s)); H = Math.max(2, Math.round(h * s)); R.resize();
+  const s = Math.min(devicePixelRatio || 1, 1.5, 1080 / h); W = Math.max(2, Math.round(w * s)); H = Math.max(2, Math.round(h * s)); R.resize(); drawn = ""; // a resized canvas is blank
 }
 glc.addEventListener("webglcontextlost", (e) => { e.preventDefault(); const active = R === gl; gl = null; if (active) use(fallback()); });
 glc.addEventListener("webglcontextrestored", () => { pickGL(); if (gl) say(""); });
