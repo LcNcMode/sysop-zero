@@ -1,0 +1,25 @@
+ ___________________________________________________________________________
+|                                                                           |
+|                 2 0 2 7  -  A   N E W   B E G I N N I N G                 |
+|___________________________________________________________________________|
+
+  group ....... Xanadu
+  credits ..... mini    - concept, direction, taste
+                Claude  - code (WebGL2, WebGPU)
+  lyrics ...... mini, with help from ChatGPT
+  vocals ...... Suno, using mini's own voice (recorded by Suno)
+  music ....... made with Suno
+  pictures .... ChatGPT: the logos and the handheld
+  platform .... web browser
+  category .... demo
+  fonts ....... Inter and JetBrains Mono, SIL Open Font License 1.1,
+                embedded as subsets
+  license ..... CC BY-NC-SA 4.0
+
+  CONTROLS
+  --------
+  Click or tap to start. Sound on. Best in fullscreen, landscape.
+
+  GREETINGS
+  ---------
+  Gahrton and Venture.
